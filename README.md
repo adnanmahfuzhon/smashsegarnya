@@ -2,6 +2,24 @@
 
 Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan stadion tenis, pemain memakai HP sebagai raket.
 
+![Lawan komputer](docs/lawan-komputer.png)
+
+## Tampilan
+
+**Lobi:** pemain memindai QR untuk bergabung, dengan pertandingan demo berjalan di belakangnya.
+
+![Lobi](docs/lobi.png)
+
+**2 Pemain:** layar dibagi atas dan bawah.
+
+![Dua pemain](docs/dua-pemain.png)
+
+**Kontroler HP:**
+
+| Izin sensor | Siap main | Saat main |
+| --- | --- | --- |
+| <img src="docs/hp-sensor.png" width="220"> | <img src="docs/hp-lobi.png" width="220"> | <img src="docs/hp-kontroler.png" width="220"> |
+
 ## Konsep
 
 - Gaya olahraga ala konsol: kamera dari belakang pemain, lapangan lebar, karakter kecil.
