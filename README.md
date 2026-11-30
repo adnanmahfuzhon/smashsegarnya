@@ -38,6 +38,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 ## Kontroler
 
 - **HP (utama):** pindai QR di layar. Analog 4 arah untuk maju, mundur, kiri, dan kanan. Raket diayun dengan menggerakkan HP. Ayunan keras menghasilkan bola cepat, dan arah ayunan menentukan topspin atau slice. HP bergetar saat bola dekat dan saat raket kena bola.
+- **Dash guling:** kalau bola jauh, tekan arah ke tempat bola jatuh dan maskot langsung berguling cepat sekitar 2 langkah. Setelah itu ada jeda sebentar sebelum bisa dash lagi, jadi tidak bisa dash terus dari ujung ke ujung.
 - **Keyboard (cadangan):** P1 memakai WASD + Spasi, P2 memakai panah + Enter.
 
 ## Aturan

@@ -134,6 +134,7 @@ const INK=0x12233a, COL={p1:0x0a7cff,p2:0xff5a1f,cpu:0x1fbf5a};
 const CW=5.485, CL=11.885, NET_H=0.95, G=11, R_BALL=0.15, REACH=1.95;
 const GAMES_TO_WIN=2,PT=['0','15','30','40'];
 const PU={jumbo:{name:'RAKET JUMBO',tag:'JUMBO',t:15,sub:'Raket membesar, jangkauan pukul lebih luas'},kilat:{name:'SEPATU KILAT',tag:'KILAT',t:12,sub:'Lari jauh lebih cepat'},isi:{name:'POWER PENUH',tag:'',t:0,sub:'Power Shot langsung siap'}};
+const DASH_T=0.2,DASH_SPD=16,DASH_CD=1.1;
 const reachOf=p=>REACH*(p.pu&&p.pu.type==='jumbo'?1.6:1);
 const rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 let seed=7;const srnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -328,6 +329,7 @@ function sfx(type){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),
   if(type==='hit'){o.type='triangle';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(260,t+0.08);g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.12)}
   else if(type==='power'){o.type='sawtooth';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1200,t+0.18);g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.3)}
   else if(type==='bounce'){o.type='sine';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(90,t+0.06);g.gain.setValueAtTime(0.18,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09)}
+  else if(type==='dash'){o.type='sine';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(140,t+0.18);g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2)}
   else{o.type='square';[523,659,784].forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*0.09));g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.4)}
   o.start(t);o.stop(t+0.45)}
 
@@ -343,7 +345,7 @@ function setupMascots(){players.forEach(p=>{if(p.m)scene.remove(p.m.root)});
   players.forEach(p=>{scene.add(p.m.root);p.m.root.rotation.y=p.side>0?Math.PI:0})}
 
 function startMode(m){mode=m;clearTimeout(autoT);clearTimeout(overT);players[0].ctrl=m==='demo'?'cpu':'k1';players[1].ctrl=m==='2p'?'k2':'cpu';
-  players.forEach(p=>{p.score=0;p.games=0;p.combo=0;p.pu=null});server=0;pointsPlayed=0;setupMascots();resetPoint();
+  players.forEach(p=>{p.score=0;p.games=0;p.combo=0;p.pu=null;p.dashT=0;p.dashCD=0});server=0;pointsPlayed=0;setupMascots();resetPoint();
   $('menu').classList.toggle('hide',m!=='demo');$('board').classList.toggle('hide',m==='demo');$('menuBtn').classList.toggle('hide',m==='demo');
   $('n1').textContent=m==='2p'?'P2':'KOM';$('ch0').style.background='#0a7cff';$('ch1').style.background=m==='2p'?'#ff5a1f':'#1fbf5a';
   $('tags').innerHTML=m==='2p'?'<span class="rb" style="background:#0a7cff;top:calc(50% - 40px)">P1</span><span class="rb" style="background:#ff5a1f;bottom:max(16px,env(safe-area-inset-bottom,0px))">P2</span>':'';
@@ -420,7 +422,15 @@ function ai(p,dt){p.aiT-=dt;const me=p.side;let tx=0,tz=me*11;
 function stepPlayers(dt){players.forEach(p=>{if(p.ctrl==='cpu')ai(p,dt);
   const inp=(state==='serve'&&p.i===server&&B.held)?{x:input(p).x,z:0}:input(p);
   let spd=p.ctrl==='cpu'?(mode==='demo'?6.6:6.2):7.2;if(p.pu&&p.pu.type==='kilat')spd*=1.45;
-  const want=new THREE.Vector3(inp.x*p.side*spd,0,-inp.z*p.side*spd);p.vel.lerp(want,1-Math.exp(-dt*12));p.pos.addScaledVector(p.vel,dt);
+  p.dashCD=Math.max(0,(p.dashCD||0)-dt);
+  {const mag=Math.hypot(inp.x,inp.z),fresh=mag>0.6&&(p.prevMag||0)<0.3;p.prevMag=mag;
+    if(!(p.dashT>0)&&p.dashCD<=0&&state==='rally'&&B.inPlay&&B.last!==p.i&&mag>0.6&&p.swingT<0){
+      const wx=inp.x*p.side/mag,wz=-inp.z*p.side/mag,T0=B.bounces===0?marker.position:B.pos,bx=T0.x-p.pos.x,bz=T0.z-p.pos.z,bd=Math.hypot(bx,bz);
+      const tgt=p.ctrl==='cpu'?Math.hypot(p.target.x-p.pos.x,p.target.z-p.pos.z):bd;
+      const ok=p.ctrl==='cpu'?tgt>4.2&&mode!=='demo'||tgt>4.2&&mode==='demo':fresh&&bd>2.6&&(wx*bx+wz*bz)>1.6;
+      if(ok){p.dashT=DASH_T;p.dashCD=DASH_CD;p.dashDir=new THREE.Vector3(wx,0,wz);sfx('dash');burst(new THREE.Vector3(p.pos.x,0.15,p.pos.z),[0xffffff,0xd8f3ff],8,2)}}}
+  if(p.dashT>0){p.dashT-=dt;p.vel.copy(p.dashDir).multiplyScalar(DASH_SPD);p.pos.addScaledVector(p.vel,dt)}
+  else{const want=new THREE.Vector3(inp.x*p.side*spd,0,-inp.z*p.side*spd);p.vel.lerp(want,1-Math.exp(-dt*12));p.pos.addScaledVector(p.vel,dt)}
   p.pos.x=clamp(p.pos.x,-9,9);p.pos.z=p.side>0?clamp(p.pos.z,1.2,16.5):clamp(p.pos.z,-16.5,-1.2);
   if(state==='serve'&&p.i===server)p.pos.z=p.side*11.6;
   checkPickup(p);
@@ -447,6 +457,11 @@ function animMascot(p,t,dt){const m=p.m;m.root.position.copy(p.pos);const sp=Mat
   m.bodyG.rotation.z=lerp(m.bodyG.rotation.z,clamp(lx*0.04,-0.25,0.25),0.2);m.bodyG.rotation.x=lerp(m.bodyG.rotation.x,clamp(-lz*0.03,-0.2,0.2),0.2);
   m.feet[0].position.z=0.06+Math.sin(ph)*0.14*run;m.feet[1].position.z=0.06-Math.sin(ph)*0.14*run;
   m.feet[0].position.y=0.07+Math.max(0,Math.sin(ph))*0.07*run;m.feet[1].position.y=0.07+Math.max(0,-Math.sin(ph))*0.07*run;
+  if(p.dashT>0){const k=1-p.dashT/DASH_T,c=0.62,dx=p.dashDir.x*-p.side,dz=p.dashDir.z*-p.side;
+    if(Math.abs(dx)>=Math.abs(dz)){const a=-Math.sign(dx)*Math.PI*2*k;m.bodyG.rotation.set(0,0,a);m.bodyG.position.set(c*Math.sin(a),c-c*Math.cos(a),0)}
+    else{const a=Math.sign(dz)*Math.PI*2*k;m.bodyG.rotation.set(a,0,0);m.bodyG.position.set(0,c-c*Math.cos(a),-c*Math.sin(a))}
+    m.bodyG.scale.set(1,0.85,1);m.feet.forEach(f=>f.visible=false);p._rolled=true}
+  else{if(p._rolled){m.bodyG.rotation.set(0,0,0);p._rolled=false}m.bodyG.position.x=m.bodyG.position.z=0;m.feet.forEach(f=>f.visible=true)}
   let ang=-0.35,lift=0.55;
   if(p.swingT>=0){const k=clamp(p.swingT/0.36,0,1);const e=k<0.2?k/0.2:1;const f=k<0.2?0:(k-0.2)/0.8;const ease=1-Math.pow(1-f,3);
     ang=lerp(-0.35,-1.5,e)+ease*3.3;lift=0.55+ease*0.6-Math.sin(k*Math.PI)*0.3}
