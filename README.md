@@ -10,7 +10,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 ![Lobi](docs/lobi.png)
 
-**2 Pemain:** layar dibagi atas dan bawah.
+**2 Pemain:** layar dibagi kiri (P1) dan kanan (P2).
 
 ![Dua pemain](docs/dua-pemain.png)
 
@@ -36,7 +36,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 | Mode | Tampilan |
 | --- | --- |
 | Lawan Komputer | Satu layar penuh, kamera di belakang P1 |
-| 2 Pemain | Layar dibagi atas (P1) dan bawah (P2), masing-masing dari belakang karakternya |
+| 2 Pemain | Layar dibagi kiri (P1) dan kanan (P2), masing-masing dari belakang karakternya |
 | Demo | Pertandingan komputer lawan komputer di belakang lobi |
 
 ## Animasi pertandingan

@@ -233,7 +233,7 @@ body.touch #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
     <div class="pchips"><span class="pchip" id="q1"><i>P1</i><b id="st1">Menunggu pemain…</b></span><span class="pchip" id="q2"><i class="c2">P2</i><b id="st2">Menunggu pemain…</b></span></div>
     <button class="mbig" type="button" id="goCpu"><b class="rb">MAIN</b><span>Lawan komputer · tekan 1</span></button>
     <div class="mgrid">
-      <button class="mt" type="button" id="go2p"><b>DUA PEMAIN</b><span>Layar terbagi · tekan 2</span></button>
+      <button class="mt" type="button" id="go2p"><b>DUA PEMAIN</b><span>Layar kiri-kanan · tekan 2</span></button>
       <button class="mt" type="button" id="howBtn"><b>CARA MAIN</b><span>Kontrol &amp; skill</span></button>
     </div>
     <div class="thpick" role="group" aria-label="Pilih lapangan"><span>LAPANGAN</span><div class="throw">
@@ -652,7 +652,7 @@ function startMode(m){mode=m;clearTimeout(autoT);clearTimeout(overT);players[0].
   bubs.forEach(b=>{b.until=0;b.el.classList.remove('on')});players.forEach(p=>{p.sad=false;p.score=0;p.games=0;p.combo=0;p.pu=null;p.dashT=0;p.dashCD=0});server=0;pointsPlayed=0;setupMascots();resetPoint();
   $('menu').classList.toggle('hide',m!=='demo');$('board').classList.toggle('hide',m==='demo');$('menuBtn').classList.toggle('hide',m==='demo');$('fsTop').classList.toggle('hide',m!=='demo');
   $('n1').textContent=m==='2p'?'P2':'KOM';$('ch0').style.background='#0a7cff';$('ch1').style.background=m==='2p'?'#ff5a1f':'#1fbf5a';
-  $('tags').innerHTML=m==='2p'?'<span class="rb" style="background:#0a7cff;top:calc(50% - 40px)">P1</span><span class="rb" style="background:#ff5a1f;bottom:max(16px,env(safe-area-inset-bottom,0px))">P2</span>':'';
+  $('tags').innerHTML=m==='2p'?'<span class="rb" style="background:#0a7cff;left:max(16px,env(safe-area-inset-left,0px));right:auto;bottom:max(16px,env(safe-area-inset-bottom,0px))">P1</span><span class="rb" style="background:#ff5a1f;bottom:max(16px,env(safe-area-inset-bottom,0px))">P2</span>':'';
   const tch=m!=='demo'&&matchMedia('(pointer:coarse)').matches;$('touch').classList.toggle('hide',!tch);document.body.classList.toggle('touch',tch);
   cine=null;conf.forEach(q=>q.life=0);confMesh.userData.dirty=true;endCine(true);hideBanner();hud();resize();onPlayers();if(m!=='demo')startIntro()}
 
@@ -805,8 +805,9 @@ function followCam(cam,p,k,split,dt){const s=p.side;const back=split?11.6:10.4,h
   cam.position.copy(camPos[k]);if(shake>0)cam.position.add(new THREE.Vector3(rnd(-1,1),rnd(-1,1),0).multiplyScalar(shake*0.25));cam.lookAt(camLook[k])}
 
 let W=1,H=1;
+let SPLIT_FOV=56;
 function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);
-  if(mode==='2p'){camA.aspect=camB.aspect=W/(H/2);camA.fov=camB.fov=clamp(34*(1.9/(W/(H/2)))**0.35*1.25,26,44)}else{camA.aspect=W/H;camA.fov=W/H<1?62:46}
+  if(mode==='2p'){const ha=(W/2)/H;camA.aspect=camB.aspect=ha;camA.fov=camB.fov=clamp(SPLIT_FOV*(0.89/ha)**0.45,40,72)}else{camA.aspect=W/H;camA.fov=W/H<1?62:46}
   camA.updateProjectionMatrix();camB.updateProjectionMatrix()}
 addEventListener('resize',resize);
 
@@ -868,11 +869,12 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000
   else if(cine&&cine.type==='fin'&&cine.split){const Wl=Math.round(W*0.58);renderer.setScissorTest(true);renderer.setViewport(0,0,Wl,H);renderer.setScissor(0,0,Wl,H);renderer.render(scene,camA);renderer.setViewport(Wl,0,W-Wl,H);renderer.setScissor(Wl,0,W-Wl,H);renderer.render(scene,camB);renderer.setScissorTest(false)}
   else if(cine){renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.render(scene,camA)}
   else if(mode==='cpu'){followCam(camA,players[0],0,false,dt);renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.render(scene,camA)}
-  else{followCam(camA,players[0],0,true,dt);followCam(camB,players[1],1,true,dt);const h2=Math.floor(H/2);
+  else{followCam(camA,players[0],0,true,dt);followCam(camB,players[1],1,true,dt);const w2=Math.floor(W/2);
+    /* two players: left half = P1, right half = P2, white seam in the middle */
     renderer.setScissorTest(true);
-    renderer.setViewport(0,H-h2+2,W,h2-2);renderer.setScissor(0,H-h2+2,W,h2-2);renderer.render(scene,camA);
-    renderer.setViewport(0,0,W,h2-2);renderer.setScissor(0,0,W,h2-2);renderer.render(scene,camB);
-    renderer.setScissor(0,h2-2,W,4);renderer.setClearColor(0xffffff);renderer.clear()}}
+    renderer.setViewport(0,0,w2-2,H);renderer.setScissor(0,0,w2-2,H);renderer.render(scene,camA);
+    renderer.setViewport(w2+2,0,W-w2-2,H);renderer.setScissor(w2+2,0,W-w2-2,H);renderer.render(scene,camB);
+    renderer.setScissor(w2-2,0,4,H);renderer.setClearColor(0xffffff);renderer.clear()}}
 
 
 /* ---------- network: phones as controllers ---------- */
@@ -929,10 +931,10 @@ const bubs=[0,1].map(()=>{const d=document.createElement('div');d.className='bub
 function bubble(p,big,sub,ms,col){if(mode==='demo')return;const b=bubs[p.i];b.el.querySelector('b').textContent=big;const sm=b.el.querySelector('small');sm.textContent=sub||'';sm.style.display=sub?'':'none';
   b.el.style.setProperty('--bc',col||'#fff');b.until=T+ms/1000;b.el.classList.remove('pop');void b.el.offsetWidth;b.el.classList.add('pop','on')}
 const _bv=new THREE.Vector3();
-function updBubbles(){const h2=Math.floor(H/2);players.forEach((p,i)=>{const b=bubs[i];if(!(b.until>T)||cine||mode==='demo'){if(b.until)b.el.classList.remove('on');b.until=0;return}
-    let cam=camA,top=0,vh=H;if(mode==='2p'){if(i===1){cam=camB;top=H-h2;vh=h2}else vh=h2}
+function updBubbles(){const w2=Math.floor(W/2);players.forEach((p,i)=>{const b=bubs[i];if(!(b.until>T)||cine||mode==='demo'){if(b.until)b.el.classList.remove('on');b.until=0;return}
+    let cam=camA,lf=0,vw=W;if(mode==='2p'){vw=w2;if(i===1){cam=camB;lf=w2}}
     _bv.set(p.pos.x,p.pos.y+1.65,p.pos.z).project(cam);if(_bv.z>1){b.el.classList.remove('on');return}b.el.classList.add('on');
-    b.el.style.transform='translate('+((_bv.x+1)/2*W).toFixed(1)+'px,'+(top+(1-_bv.y)/2*vh).toFixed(1)+'px)'})}
+    b.el.style.transform='translate('+(lf+(_bv.x+1)/2*vw).toFixed(1)+'px,'+((1-_bv.y)/2*H).toFixed(1)+'px)'})}
 /* one-button skill (sensor mode): take your own bottle's skill from anywhere */
 function useSkill(p){const b=bonuses[p.i];if(b&&b.active&&(state==='rally'||state==='serve')&&!cine&&mode!=='demo')grant(p,b)}
 
