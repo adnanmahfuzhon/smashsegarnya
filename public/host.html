@@ -223,7 +223,7 @@ body.touch #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 <div id="bubs"></div>
 <div id="banner"><div class="big rb" id="bigT"></div><div class="sub" id="subT"></div></div>
 <div id="prompt"></div>
-<div id="tr"><span id="fps">-- fps</span><button class="btn" id="fsTop" type="button">⛶ Layar penuh (F)</button><button class="btn hide" id="menuBtn">Menu (Esc)</button></div>
+<div id="tr"><span id="fps">-- fps</span><button class="btn" id="musBtn" type="button">🔊 Musik</button><button class="btn" id="fsTop" type="button">⛶ Layar penuh (F)</button><button class="btn hide" id="menuBtn">Menu (Esc)</button></div>
 
 <div id="menu">
   <div class="mside">
@@ -599,7 +599,7 @@ function burst(pos,colors,n=18,spd=4){let k=0;for(let i=0;i<NP&&k<n;i++){const q
 
 /* ---------- audio ---------- */
 let ac=null;
-function sfx(type){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
+function sfx(type){if(!ac)return;if(sfxFile(type))return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);
   if(type==='hit'){o.type='triangle';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(260,t+0.08);g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.12)}
   else if(type==='power'){o.type='sawtooth';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1200,t+0.18);g.gain.setValueAtTime(0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.3)}
   else if(type==='bounce'){o.type='sine';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(90,t+0.06);g.gain.setValueAtTime(0.18,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.09)}
@@ -608,6 +608,22 @@ function sfx(type){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),
   else if(type==='dash'){o.type='sine';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(140,t+0.18);g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2)}
   else{o.type='square';[523,659,784].forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*0.09));g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.4)}
   o.start(t);o.stop(t+0.45)}
+
+/* ---------- music + sound files ----------
+   Music per screen/court from audio/<key>.mp3; a missing file falls back to another track.
+   Sound effects from audio/sfx/<name>.mp3 when present, otherwise the built-in synth sounds. */
+const MUSIC_FB={stadium:'home',city:'beach',win:'home'};
+const music={};let musKey=null,musOn=true;try{musOn=localStorage.getItem('ssMusic')!=='0'}catch(e){}
+function musTrack(k){if(music[k]!==undefined)return music[k];const a=new Audio('audio/'+k+'.mp3');a.loop=k!=='win';a.preload='auto';a.volume=0;a._v=0;
+  a.addEventListener('error',()=>{music[k]=null;if(musKey===k)musKey=null});music[k]=a;return a}
+function musPick(k){let n=0;while(k&&musTrack(k)===null&&n++<3)k=MUSIC_FB[k];return k&&music[k]?k:null}
+function musicTick(dt){if(!ac)return;const want=musOn?musPick(cine&&cine.type==='podium'?'win':mode==='demo'?'home':theme):null;
+  if(want!==musKey){musKey=want;if(want){const a=music[want];if(a.paused){if(want==='win')a.currentTime=0;a.play().catch(()=>{})}}}
+  for(const k in music){const a=music[k];if(!a)continue;const tgt=k===musKey?(cine&&cine.type==='fin'?0.25:0.5):0;a._v+=(tgt-a._v)*Math.min(1,dt*2.5);if(Math.abs(a._v-tgt)<0.005)a._v=tgt;a.volume=clamp(a._v,0,1);if(tgt===0&&a._v===0&&!a.paused)a.pause()}}
+function setMusic(on){musOn=on;try{localStorage.setItem('ssMusic',on?'1':'0')}catch(e){}const b=document.getElementById('musBtn');if(b)b.textContent=on?'🔊 Musik':'🔇 Musik'}
+const SFX_FILES=['hit','power','bounce','call','pop','dash','point','win'],sfxBuf={};let sfxLoaded=false;
+function loadSfx(){if(sfxLoaded||!ac)return;sfxLoaded=true;SFX_FILES.forEach(n=>fetch('audio/sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac.decodeAudioData(b)).then(d=>{if(d)sfxBuf[n]=d}).catch(()=>{}))}
+function sfxFile(type){const b=sfxBuf[type];if(!b)return false;const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=type==='bounce'?0.5:0.8;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start();return true}
 
 /* ---------- game state ---------- */
 const players=[0,1].map(i=>({i,side:i?-1:1,pos:new THREE.Vector3(0,0,i?-10.5:10.5),vel:new THREE.Vector3(),ctrl:'cpu',swingT:-1,swingDir:1,hitThis:false,combo:0,miss:false,aiT:0,target:new THREE.Vector3(),score:0,m:null}));
@@ -800,7 +816,7 @@ const chg={};const holdStr=h=>0.4+clamp(h/0.65,0,1)*1.5;
 function chargeStart(k){chg[k]=performance.now()}
 function chargeRelease(k,p){if(!chg[k])return;const h=(performance.now()-chg[k])/1000;chg[k]=0;if(mode==='demo'||state==='over')return;swing(p,holdStr(h),'top')}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();loadSfx()}catch(e){}}
 $('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);
 const touchV={x:0,z:0};
 {const st=$('stick'),kn=$('knob');let id=null,cx=0,cy=0;
@@ -832,7 +848,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000
   for(let i=0;i<NP;i++){const q=parts[i];if(q.life>0){q.life-=dt;q.v.y-=9*dt;q.p.addScaledVector(q.v,dt);dummy.position.copy(q.p);dummy.scale.setScalar(Math.max(q.life,0)*1.6)}else dummy.scale.setScalar(0.0001);dummy.updateMatrix();partMesh.setMatrixAt(i,dummy.matrix)}partMesh.instanceMatrix.needsUpdate=true;
   const bp=bubGeo.attributes.position.array;for(let i=0;i<NB;i++){bp[i*3+1]+=bubSp[i]*dt;bp[i*3]+=Math.sin(T+i)*dt*0.2;if(bp[i*3+1]>26)bp[i*3+1]=0}bubGeo.attributes.position.needsUpdate=true;
   clouds.forEach(c=>{c.a+=c.sp*dt;c.g.position.x=Math.cos(c.a)*c.d;c.g.position.z=Math.sin(c.a)*c.d;c.g.lookAt(0,c.g.position.y,0)});
-  updConfetti(dt);hype=Math.max(0,hype-dt*0.8);updateCrowd(T);updTheme(dt);shake=Math.max(0,shake-dt);
+  updConfetti(dt);hype=Math.max(0,hype-dt*0.8);updateCrowd(T);updTheme(dt);musicTick(dt);shake=Math.max(0,shake-dt);
   updBubbles();renderer.shadowMap.needsUpdate=true;
   if(mode==='demo'&&W>820&&W/H>1.2)camA.setViewOffset(W,H,-W*0.17,0,W,H);else if(camA.view&&camA.view.enabled)camA.clearViewOffset();
   if(mode==='demo'){orbit+=dt*0.07;camA.position.set(Math.sin(orbit)*27,11+Math.sin(orbit*0.7)*2,Math.cos(orbit)*27);camA.lookAt(0,0.5,0);
@@ -1075,7 +1091,7 @@ function grant(p,b){b.active=false;b.g.visible=b.ring.visible=b.label.visible=fa
   bubble(p,d.name+'!',d.sub+(d.t?' ('+d.t+' detik)':''),2000,'#'+PU_COL[type].toString(16).padStart(6,'0'));hud()}
 function animBonus(T,dt){bonuses.forEach(b=>{if(!b.active)return;b.g.position.y=0.55+Math.sin(T*2.5)*0.1;b.g.rotation.y+=dt*1.6;b.halo.material.opacity=0.55+Math.sin(T*6)*0.25;b.ring.scale.setScalar(1+Math.sin(T*5)*0.08)})}
 
-function boot(){makeTextures();buildBonus();buildBoards();grab(ENV.stadium,buildStands);buildDecor();buildThemes();startMode('demo');connect();requestAnimationFrame(frame)}
+function boot(){setMusic(musOn);document.getElementById('musBtn').onclick=e=>{e.stopPropagation();initAudio();setMusic(!musOn)};addEventListener('keydown',initAudio);makeTextures();buildBonus();buildBoards();grab(ENV.stadium,buildStands);buildDecor();buildThemes();startMode('demo');connect();requestAnimationFrame(frame)}
 const fontReady=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('italic 800 60px Rubik'),document.fonts.load('700 20px Fredoka')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
 fontReady.then(boot,boot);
 }

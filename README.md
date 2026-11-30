@@ -80,3 +80,13 @@ Setiap pemain punya botol bonus sendiri yang diletakkan di luar garis lapangan, 
 - Grafis 3D dengan Three.js, semua model dibuat dari kode.
 - Server Node.js dengan WebSocket untuk menghubungkan layar besar dan HP.
 - Versi tanpa server di folder `docs/` (GitHub Pages): layar besar dan HP tersambung langsung lewat WebRTC (PeerJS).
+
+## Musik dan suara
+
+- Halaman depan: **"Retro Game"** oleh the_mountain (Pixabay, ID 593063).
+- Lapangan Pantai: **"Tropic Dash"** oleh BonfireLightMusic (Pixabay, ID 357222).
+- Lapangan Stadion dan Tengah Kota untuk sementara memakai dua lagu di atas, sampai lagu khususnya ditambahkan.
+- Musik berpindah halus (crossfade) antara lobi, tiap lapangan, dan podium. Tombol **🔊 Musik** di kanan atas untuk menyalakan atau mematikan musik.
+- Efek suara: file di folder efek suara dipakai kalau ada (pukulan, pantulan, poin, panggilan OUT/NET, power shot, dash, kemenangan); kalau belum ada, game memakai bunyi bawaan.
+
+Semua musik dari Pixabay memakai Pixabay Content License (boleh dipakai gratis, termasuk komersial, tanpa wajib mencantumkan kredit; kredit tetap dicantumkan di sini).
