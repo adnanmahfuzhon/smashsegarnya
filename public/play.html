@@ -88,7 +88,7 @@ body:not(.motion) #skillBtn{display:none}
 .calfig{width:min(300px,86vw);height:auto;justify-self:center;background:linear-gradient(#eaf6ff,#fff);border:3px solid var(--ink);border-radius:18px;overflow:hidden}
 .calfig .path{fill:none;stroke:var(--pc);stroke-width:5;stroke-linecap:round;stroke-dasharray:3 12;opacity:0;animation:cfDash 1s linear infinite}
 .calfig .arrow{fill:var(--pc);opacity:0}
-.calfig .hand{transform-box:view-box}
+.calfig .hand{transform-box:view-box;transform-origin:150px 118px}
 .calfig .ghost{opacity:0}
 .calfig .lbl{font:800 13px "Plus Jakarta Sans",sans-serif;fill:var(--ink)}
 @keyframes cfDash{to{stroke-dashoffset:-30}}
@@ -105,6 +105,19 @@ body:not(.motion) #skillBtn{display:none}
 @keyframes cfD{0%,15%{transform:translate(0,-34px) rotate(10deg)}55%,72%{transform:translate(0,46px) rotate(-12deg)}100%{transform:translate(0,-34px) rotate(10deg)}}
 @media (prefers-reduced-motion:reduce){.calfig .hand{animation:none!important}}
 .calhow{margin:0;font-size:13px;color:#4d6378}
+/* hold-to-record button: only motion while it is held is saved for the step */
+.recbtn{position:relative;display:grid;place-items:center;gap:2px;width:100%;min-height:80px;font:800 22px "Fredoka",Arial,sans-serif;color:#fff;background:radial-gradient(circle at 35% 25%,#ff7a6b,#e8352a 62%);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+.recbtn small{font:700 13px "Fredoka",Arial,sans-serif;opacity:.92}
+.recbtn .dot{width:14px;height:14px;border-radius:50%;background:#fff;display:inline-block;margin-right:8px;vertical-align:middle}
+.recbtn.on{transform:translateY(4px);box-shadow:0 2px 0 var(--ink);background:radial-gradient(circle at 35% 25%,#ff9d6b,#ff4d1f 62%)}
+.recbtn.on .dot{animation:recB .5s steps(2) infinite}
+@keyframes recB{50%{opacity:.15}}
+.recbtn.okf{background:radial-gradient(circle at 35% 25%,#7cf0a6,#1fbf5a 62%)}
+#calib .calfig{width:min(240px,64vw)}
+#calib .panel{gap:8px}
+#calib h2{font-size:24px}
+#calib .dots i{width:20px;height:20px}
+@media(max-height:700px){#calib .calfig{width:min(190px,52vw)}#calib .calhow{display:none}}
 </style>
 </head>
 <body>
@@ -152,11 +165,12 @@ body:not(.motion) #skillBtn{display:none}
       </g></g>
       <text class="lbl" x="12" y="20">Pegang ujung bawah HP seperti gagang raket</text>
     </svg>
-    <p class="calhow">HP tegak, layar menghadap kamu, genggam erat. Ikuti gerakan tangan di gambar.</p>
-    <p class="muted" id="calP">Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.</p>
+    <p class="calhow">HP tegak, layar menghadap kamu. Jempol menahan tombol merah selama mengayun, gerakan lain tidak direkam.</p>
+    <p class="muted" id="calP">Ayunan biasa seperti memukul bola. Tahan tombol, ayun sekali, lepas. Ulangi 3 kali.</p>
     <div class="dots" id="calDots"><i></i><i></i><i></i></div>
     <div class="err" id="calErr"></div>
     <div class="meter"><b id="meter"></b></div>
+    <button class="recbtn" type="button" id="recBtn"><span><i class="dot"></i><span id="recT">TAHAN &amp; AYUN</span></span><small id="recS">Tahan tombol pakai jempol, ayun sekali, lalu lepas</small></button>
     <button class="btn ghost" id="skipCal">Lewati (pakai pengaturan bawaan / kalibrasi terakhir)</button>
   </div>
 </div>
@@ -371,8 +385,9 @@ function onMotion(e) {
     if (calm && incN > 1) { const gOld = grav ? grav.slice() : null; grav = grav ? grav.map((x, i) => x + (inc[i] - x) * 0.12) : inc.slice(); if (rot > 15 && rot < 250) voteAxes(r, grav, gOld, dt); }
   }
   samples.push({ t: now, w, a: lin, dt }); while (samples.length && now - samples[0].t > 600) samples.shift();
+  if (rec) { if (rec.list.length < 400) rec.list.push({ t: now, w, a: lin, dt, rot, acc, g: grav }); }
   const sc = Math.max(rot / thR, acc / thA);
-  if (calib) $('meter').style.width = Math.min(100, sc * 60) + '%';
+  if (calib) { if (rec) $('meter').style.width = Math.min(100, sc * 60) + '%'; return; }
   if (win) {
     win.peak = Math.max(win.peak, sc); win.rot = Math.max(win.rot, rot); win.acc = Math.max(win.acc, acc); win.roll += w[1] * dt;
     if (now - win.t0 > 160) { win.f = feature(win.t0, win.up); endSwing(win); win = null; }
@@ -381,9 +396,9 @@ function onMotion(e) {
   if (sc > 1 && now - lastSw > CFG.cooldownMs) { lastSw = now; win = { t0: now, peak: sc, rot, acc, roll: w[1] * dt, up: norm(grav || [0, 1, 0]) }; }
 }
 const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
-function feature(t0, up) {
+function feature(t0, up, list) {
   const W = [0, 0, 0], V = [0, 0, 0];
-  for (const p of samples) { if (p.t < t0 - 110 || p.t > t0 + 170) continue; for (let i = 0; i < 3; i++) { W[i] += p.w[i] * p.dt; if (p.a) V[i] += p.a[i] * p.dt; } }
+  for (const p of list || samples) { if (p.t < t0 - 110 || p.t > t0 + 170) continue; for (let i = 0; i < 3; i++) { W[i] += p.w[i] * p.dt; if (p.a) V[i] += p.a[i] * p.dt; } }
   const wu = dot(W, up), vu = dot(V, up), wn = Math.hypot(...W), vn = Math.hypot(...V);
   const wh = Math.sqrt(Math.max(0, wn * wn - wu * wu));
   return [wu / (wn + 1), vu / (vn + 0.05), (wh - Math.abs(wu)) / (wn + 1)];
@@ -414,11 +429,11 @@ function buildCal(S) {
   dirCal = prev; return bad ? { bad } : { cal };
 }
 const CAL_STEPS = [
-  { key: 'any', n: 3, t: 'Kalibrasi 1/5', p: 'Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.', a: '' },
-  { key: 'R', n: 4, t: 'Kalibrasi 2/5', p: 'Ayun dari KIRI ke KANAN, 4 kali. Bola nanti ikut ke kanan.', a: '⟶' },
-  { key: 'L', n: 4, t: 'Kalibrasi 3/5', p: 'Ayun dari KANAN ke KIRI, 4 kali. Bola nanti ikut ke kiri.', a: '⟵' },
-  { key: 'U', n: 4, t: 'Kalibrasi 4/5', p: 'Ayun dari BAWAH ke ATAS, 4 kali. Ini untuk pukulan lambung (lob).', a: '↑' },
-  { key: 'D', n: 4, t: 'Kalibrasi 5/5', p: 'Ayun dari ATAS ke BAWAH, 4 kali. Ini untuk smash, pukulan tajam dan cepat.', a: '↓' },
+  { key: 'any', n: 3, t: 'Kalibrasi 1/5', p: 'Ayunan biasa seperti memukul bola. Tahan tombol, ayun sekali, lepas. Ulangi 3 kali.', a: '' },
+  { key: 'R', n: 4, t: 'Kalibrasi 2/5', p: 'Ayun dari KIRI ke KANAN. Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '⟶' },
+  { key: 'L', n: 4, t: 'Kalibrasi 3/5', p: 'Ayun dari KANAN ke KIRI. Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '⟵' },
+  { key: 'U', n: 4, t: 'Kalibrasi 4/5', p: 'Ayun dari BAWAH ke ATAS (lob). Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '↑' },
+  { key: 'D', n: 4, t: 'Kalibrasi 5/5', p: 'Ayun dari ATAS ke BAWAH (smash). Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '↓' },
 ];
 const CAL_NAME = { R: 'kiri ke kanan', L: 'kanan ke kiri', U: 'bawah ke atas', D: 'atas ke bawah' };
 function calStep(i) {
@@ -427,6 +442,37 @@ function calStep(i) {
   $('calDots').innerHTML = '<i></i>'.repeat(st.n);
   $('calFig').setAttribute('class', 'calfig k-' + st.key);
 }
+/* hold-to-record: the swing is taken only from what happened while the button was held */
+let rec = null;
+function recStart(e) {
+  e.preventDefault(); if (!calib || rec) return;
+  rec = { t0: performance.now(), list: [] }; $('recBtn').classList.add('on'); $('recBtn').classList.remove('okf');
+  $('recT').textContent = 'MEREKAM… AYUN!'; $('recS').textContent = 'Lepas tombol setelah ayunan selesai'; $('calErr').textContent = ''; vib(25);
+  try { e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } catch {}
+}
+function recEnd(e, cancel) {
+  if (!rec) return; const r = rec; rec = null;
+  const b = $('recBtn'); b.classList.remove('on'); $('recT').textContent = 'TAHAN & AYUN'; $('recS').textContent = 'Tahan tombol pakai jempol, ayun sekali, lalu lepas'; $('meter').style.width = '0';
+  if (cancel || !calib) return;
+  const w = swingFromRec(r.list);
+  if (!w) { $('calErr').textContent = 'Gerakan belum terbaca. Tahan tombolnya, ayun lebih tegas, baru lepas.'; vib([60, 50, 60]); return; }
+  b.classList.add('okf'); setTimeout(() => b.classList.remove('okf'), 300);
+  endSwing(w);
+}
+function swingFromRec(L) {
+  if (L.length < 6) return null;
+  let pk = 0, pi = 0, maxA = 0; L.forEach((p, i) => { if (p.rot > pk) { pk = p.rot; pi = i; } maxA = Math.max(maxA, p.acc); });
+  if (pk < 90 && maxA < 5) return null;
+  /* swing start = first sample before the peak that reaches 45% of it, same idea as live detection */
+  let si = pi; while (si > 0 && L[si - 1].rot > pk * 0.45) si--;
+  const t0 = L[si].t, g = (L[Math.max(0, si - 1)].g) || grav || [0, 1, 0];
+  let roll = 0; for (const p of L) if (p.t >= t0 && p.t <= t0 + 160) roll += p.w[1] * p.dt;
+  return { t0, rot: pk, acc: maxA, peak: Math.max(pk / thR, maxA / thA), roll, f: feature(t0, norm(g), L) };
+}
+$('recBtn').addEventListener('pointerdown', recStart);
+$('recBtn').addEventListener('pointerup', e => recEnd(e, false));
+$('recBtn').addEventListener('pointercancel', e => recEnd(e, true));
+$('recBtn').addEventListener('contextmenu', e => e.preventDefault());
 function startCalib() { calib = { step: 0, cur: [], S: {}, redo: false }; $('calErr').textContent = ''; calStep(0); show('calib'); }
 function endSwing(w) {
   if (calib) {
@@ -477,7 +523,7 @@ $('sensBtn').onclick = async () => {
   }, 900);
 };
 $('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; finishSetup(); };
-$('skipCal').onclick = () => { let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
+$('skipCal').onclick = () => { rec = null; let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion');
   $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? (dirCal.def ? 'Pakai arah bawaan · ' : '') + 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = ke kiri, bawah→atas = lob, atas→bawah = smash' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin' : 'Analog untuk lari · tahan AYUN lalu lepas untuk memukul: tahan sebentar = pelan, tahan lama = kencang';
