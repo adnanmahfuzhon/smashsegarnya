@@ -395,12 +395,13 @@ function resetPoint(){players.forEach(p=>{p.pos.set(0,0,p.side*11.2);p.pos.x=(p.
   const sp=players[server],ph=phoneOn(server+1);$('prompt').innerHTML=sp.ctrl==='k1'?(ph?'P1: ayunkan HP (atau <kbd>Spasi</kbd>) untuk servis':'Tekan <kbd>Spasi</kbd> untuk servis'):sp.ctrl==='k2'?(ph?'P2: ayunkan HP (atau <kbd>Enter</kbd>) untuk servis':'P2: tekan <kbd>Enter</kbd> untuk servis'):'';hud()}
 function setFruit(on){fruit.visible=on;ballMesh.visible=!on;trail.material.color.setHex(on?0xffa53a:0xffffff)}
 
-function swing(p,str=1,kind='top'){if(cine){cineSkip();return}if(p.swingT>=0&&p.swingT<0.32)return;p.swingT=0;p.hitThis=false;p.swStr=str;p.swKind=kind;
+function swing(p,str=1,kind='top',dir){if(cine){cineSkip();return}if(p.swingT>=0&&p.swingT<0.32)return;p.swingT=0;p.hitThis=false;p.swStr=str;p.swKind=kind;p.swDir=typeof dir==='number'?dir:null;
   const rel=(B.pos.x-p.pos.x)*p.side;p.swingDir=rel>=-0.15?1:-1;
   if(state==='serve'&&B.held&&p.i===server){serve(p)}}
 
 function aimFor(p,power){if(p.auto){const e=clamp((p.pos.z-B.pos.z)*p.side/1.1,-1,1),k=p.swKind;
-    return new THREE.Vector3(clamp(-p.side*e*4.2+rnd(-0.6,0.6),-4.6,4.6),0,-p.side*(k==='lob'?rnd(9.3,10.6):k==='slice'?rnd(5,7.5):rnd(7.5,10.4)))}
+    const tx=typeof p.swDir==='number'?p.side*p.swDir*4.4+rnd(-0.35,0.35):-p.side*e*4.2+rnd(-0.6,0.6);
+    return new THREE.Vector3(clamp(tx,-4.6,4.6),0,-p.side*(k==='lob'?rnd(9.3,10.6):k==='slice'?rnd(5,7.5):rnd(7.5,10.4)))}
   const inp=input(p);const opp=-p.side;
   let tx=clamp(inp.x*p.side*3.6+rnd(-1.3,1.3),-4.6,4.6);
   if(p.ctrl==='cpu')tx=clamp(-players[1-p.i].pos.x*0.5+rnd(-3.5,3.5),-4.6,4.6);
@@ -613,7 +614,7 @@ function connect(){ws=new (window.SSWebSocket||WebSocket)((location.protocol==='
     if(m.t==='ready'){remote[m.slot].ready=true;remote[m.slot].auto=m.mode==='motion';onPlayers()}
     if(m.t==='skill'){const p=players[m.slot-1];if(p&&p.ctrl!=='cpu')useSkill(p)}
     if(m.t==='cpu'&&m.slot===1&&mode==='demo'){initAudio();startMode('cpu')}
-    if(m.t==='swing'){const p=players[m.slot-1];if(mode!=='demo'&&p.ctrl!=='cpu'&&(state!=='over'||cine))swing(p,m.s,m.k)}}}
+    if(m.t==='swing'){const p=players[m.slot-1];if(mode!=='demo'&&p.ctrl!=='cpu'&&(state!=='over'||cine))swing(p,m.s,m.k,m.d)}}}
 const PLAY_BASE=window.SS_P2P?new URL('play.html',location.href).href:location.origin+'/play';
 function joinURL(slot){return PLAY_BASE+'?r='+code+'&p='+slot}
 function renderCodes(){$('code').textContent=code;$('joinhost').textContent=PLAY_BASE.replace(/^https?:\/\//,'');

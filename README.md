@@ -45,7 +45,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 - **HP (utama):** pindai QR di layar, lalu pilih cara main:
   - **Kontroler:** analog 4 arah untuk lari dan tombol AYUN untuk memukul. Botol bonus diambil dengan jalan ke botolnya.
-  - **Sensor:** karakter lari sendiri mengejar bola, pemain cukup mengayun HP seperti raket. Ayun lebih awal mengarahkan bola ke kiri, telat ke kanan. Putar pergelangan untuk topspin atau backspin, ayun dari bawah ke atas untuk lob. Satu tombol besar **SKILL** langsung mengambil skill dari botol bonus.
+  - **Sensor:** karakter lari sendiri mengejar bola, pemain cukup mengayun HP seperti raket. Arah bola mengikuti arah ayunan: ayun dari kiri ke kanan bola ke kanan, dari kanan ke kiri bola ke kiri (dikalibrasi sekali di awal: 3 ayunan biasa, 2 ke kanan, 2 ke kiri). Putar pergelangan untuk topspin atau backspin, ayun dari bawah ke atas untuk lob. Satu tombol besar **SKILL** langsung mengambil skill dari botol bonus.
   - HP bergetar saat raket kena bola.
 - **Dash guling:** kalau bola jauh, tekan arah ke tempat bola jatuh dan maskot langsung berguling cepat sekitar 2 langkah. Setelah itu ada jeda sebentar sebelum bisa dash lagi, jadi tidak bisa dash terus dari ujung ke ujung.
 - **Keyboard (cadangan):** P1 memakai WASD + Spasi, P2 memakai panah + Enter.

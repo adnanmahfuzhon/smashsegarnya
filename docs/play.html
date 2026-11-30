@@ -71,6 +71,8 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
 .over{position:fixed;inset:0;display:grid;place-items:center;background:#12233aee;color:#fff;text-align:center;padding:24px;z-index:5;font-size:20px;font-weight:600}
 .over .big{font-size:36px;font-weight:700}
 #done .card{color:var(--ink)}
+.calArrow{font-size:64px;line-height:1;color:var(--pc);min-height:0}
+.calArrow:empty{display:none}
 .choice{display:grid;gap:4px;text-align:left;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:0 5px 0 var(--ink);font:500 15px "Fredoka",Arial,sans-serif;color:#4d6378;cursor:pointer}
 .choice b{font-size:26px;color:var(--pc)}
 .choice:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
@@ -108,11 +110,13 @@ body:not(.motion) #skillBtn{display:none}
 <div id="calib" class="screen center" hidden>
   <div class="card panel">
     <span class="who rb" id="who2">PEMAIN 1</span>
-    <h2 style="margin:0">Kalibrasi</h2>
-    <p class="muted">Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.</p>
-    <div class="dots"><i></i><i></i><i></i></div>
+    <h2 style="margin:0" id="calT">Kalibrasi 1/3</h2>
+    <div class="calArrow rb" id="calA"></div>
+    <p class="muted" id="calP">Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.</p>
+    <div class="dots" id="calDots"><i></i><i></i><i></i></div>
+    <div class="err" id="calErr"></div>
     <div class="meter"><b id="meter"></b></div>
-    <button class="btn ghost" id="skipCal">Lewati</button>
+    <button class="btn ghost" id="skipCal">Lewati (pakai kalibrasi terakhir)</button>
   </div>
 </div>
 
@@ -131,6 +135,7 @@ body:not(.motion) #skillBtn{display:none}
     </div>
     <div id="cst">Ayunkan HP saat bola dekat</div>
     <div class="pw" id="pw" aria-label="Power Shot"><i></i><i></i><i></i></div>
+    <div id="swFb" style="font-weight:700;min-height:1.4em;font-size:18px"></div>
   </div>
   <div>
     <div class="pad">
@@ -257,39 +262,88 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.add
 setInterval(() => { if (sid !== null) sendStick(true); }, 250);
 
 /* ===== swing ===== */
-function doSwing(s, k) {
-  sendWS({ t: 'swing', s: +s.toFixed(2), k }); vib(25);
+function doSwing(s, k, d) {
+  const m = { t: 'swing', s: +s.toFixed(2), k }; if (typeof d === 'number') m.d = +d.toFixed(2);
+  sendWS(m); vib(25);
   const st = $('cst'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
+  if (typeof d === 'number') { $('swFb').textContent = d > 0.25 ? 'Ayunan ke kanan ⟶' : d < -0.25 ? '⟵ Ayunan ke kiri' : 'Ayunan lurus ↑'; clearTimeout(doSwing.to); doSwing.to = setTimeout(() => $('swFb').textContent = '', 1200); }
 }
 $('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); doSwing(1, 'top'); });
 $('skillBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if ($('skillBtn').disabled) return; sendWS({ t: 'skill' }); vib([30, 30, 60]); $('skillBtn').disabled = true; });
 $('cpuBtn').onclick = () => { sendWS({ t: 'cpu' }); $('cpuBtn').hidden = true; $('lobbyTxt').textContent = 'Mulai lawan komputer!'; };
 
-/* motion: rotation speed (deg/s) and acceleration (m/s²), thresholds set by calibration */
-let thR = 260, thA = 11, win = null, lastSw = 0, gotData = false, calib = null;
+/* motion: rotation speed (deg/s) and acceleration (m/s²), thresholds set by calibration.
+   Swing direction: during calibration the player swings left→right and right→left twice each;
+   each swing becomes a feature vector (summed rotation + summed linear acceleration around the
+   swing), and new swings are scored against the two calibrated directions. */
+let thR = 260, thA = 11, win = null, lastSw = 0, gotData = false, calib = null, dirCal = null;
+const samples = [];
+const lstore = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+try { dirCal = JSON.parse(lstore.get('ssDir') || 'null'); } catch { dirCal = null; }
 function onMotion(e) {
   const r = e.rotationRate || {};
   const rot = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
-  const a = e.acceleration; let acc;
-  if (a && a.x != null) acc = Math.hypot(a.x, a.y, a.z);
+  const a = e.acceleration; let acc, lin = null;
+  if (a && a.x != null) { acc = Math.hypot(a.x, a.y, a.z); lin = [a.x, a.y, a.z]; }
   else { const g = e.accelerationIncludingGravity || {}; acc = Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81); }
   if (rot || acc) gotData = true;
-  const sc = Math.max(rot / thR, acc / thA), now = performance.now();
+  const now = performance.now();
+  samples.push({ t: now, r: [r.alpha || 0, r.beta || 0, r.gamma || 0], a: lin }); while (samples.length && now - samples[0].t > 600) samples.shift();
+  const sc = Math.max(rot / thR, acc / thA);
   if (calib) $('meter').style.width = Math.min(100, sc * 60) + '%';
   if (win) {
     win.peak = Math.max(win.peak, sc); win.rot = Math.max(win.rot, rot); win.acc = Math.max(win.acc, acc); win.beta += r.beta || 0; win.ga += r.gamma || 0; win.al += r.alpha || 0;
-    if (now - win.t0 > 140) { endSwing(win); win = null; }
+    if (now - win.t0 > 160) { win.f = feature(win.t0); endSwing(win); win = null; }
     return;
   }
   if (sc > 1 && now - lastSw > CFG.cooldownMs) { lastSw = now; win = { t0: now, peak: sc, rot, acc, beta: r.beta || 0, ga: r.gamma || 0, al: r.alpha || 0 }; }
 }
+const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+function feature(t0) {
+  const R = [0, 0, 0], A = [0, 0, 0]; let hasA = false;
+  for (const p of samples) { if (p.t < t0 - 110 || p.t > t0 + 170) continue; for (let i = 0; i < 3; i++) R[i] += p.r[i]; if (p.a) { hasA = true; for (let i = 0; i < 3; i++) A[i] += p.a[i]; } }
+  return norm(R).concat(hasA ? norm(A) : [0, 0, 0]);
+}
+const mean = (fs) => fs[0].map((_, i) => fs.reduce((s, f) => s + f[i], 0) / fs.length);
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+function dirScore(f) {
+  if (!dirCal) return null;
+  const { c, d, dd } = dirCal; return Math.max(-1, Math.min(1, dot(f.map((x, i) => x - c[i]), d) / dd));
+}
+function buildDir(Rs, Ls) {
+  const mR = mean(Rs), mL = mean(Ls), d = mR.map((x, i) => x - mL[i]), c = mR.map((x, i) => (x + mL[i]) / 2), dd = dot(d, d) / 2;
+  if (dd < 0.05) return null;
+  const cal = { c, d, dd }, prev = dirCal; dirCal = cal;
+  const ok = Rs.every(f => dirScore(f) > 0) && Ls.every(f => dirScore(f) < 0);
+  dirCal = prev; return ok ? cal : null;
+}
+const CAL_STEPS = [
+  { key: 'any', n: 3, t: 'Kalibrasi 1/3', p: 'Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.', a: '' },
+  { key: 'R', n: 2, t: 'Kalibrasi 2/3', p: 'Ayun dari KIRI ke KANAN, 2 kali. Bola nanti ikut ke kanan.', a: '⟶' },
+  { key: 'L', n: 2, t: 'Kalibrasi 3/3', p: 'Ayun dari KANAN ke KIRI, 2 kali. Bola nanti ikut ke kiri.', a: '⟵' },
+];
+function calStep(i) {
+  calib.step = i; calib.cur = []; const st = CAL_STEPS[i];
+  $('calT').textContent = st.t; $('calP').textContent = st.p; $('calA').textContent = st.a;
+  $('calDots').innerHTML = '<i></i>'.repeat(st.n);
+}
+function startCalib() { calib = { step: 0, cur: [], R: [], L: [] }; $('calErr').textContent = ''; calStep(0); show('calib'); }
 function endSwing(w) {
   if (calib) {
-    calib.push(w); [...document.querySelectorAll('.dots i')].forEach((d, i) => d.classList.toggle('on', i < calib.length)); vib(40);
-    if (calib.length >= 3) {
-      const avgR = calib.reduce((s, c) => s + c.rot, 0) / 3, avgA = calib.reduce((s, c) => s + c.acc, 0) / 3;
+    const st = CAL_STEPS[calib.step]; calib.cur.push(w); vib(40);
+    [...$('calDots').children].forEach((d, i) => d.classList.toggle('on', i < calib.cur.length));
+    if (calib.cur.length < st.n) return;
+    if (st.key === 'any') {
+      const avgR = calib.cur.reduce((s, c) => s + c.rot, 0) / 3, avgA = calib.cur.reduce((s, c) => s + c.acc, 0) / 3;
       thR = Math.max(CFG.minRot, avgR * 0.45); thA = Math.max(CFG.minAcc, avgA * 0.45);
-      store.set('ssCal', JSON.stringify({ thR, thA })); calib = null; setTimeout(finishSetup, 350);
+      store.set('ssCal', JSON.stringify({ thR, thA })); lstore.set('ssCal', JSON.stringify({ thR, thA }));
+      setTimeout(() => calStep(1), 350);
+    } else if (st.key === 'R') { calib.R = calib.cur.map(c => c.f); setTimeout(() => calStep(2), 350); }
+    else {
+      calib.L = calib.cur.map(c => c.f);
+      const cal = buildDir(calib.R, calib.L);
+      if (!cal) { $('calErr').textContent = 'Arah kanan dan kiri belum beda jelas. Ulangi dengan ayunan lebih tegas.'; vib([80, 60, 80]); setTimeout(() => calStep(1), 900); return; }
+      dirCal = cal; lstore.set('ssDir', JSON.stringify(cal)); calib = null; setTimeout(finishSetup, 350);
     }
     return;
   }
@@ -297,7 +351,8 @@ function endSwing(w) {
   let k = w.ga >= 0 ? 'top' : 'slice'; if (CFG.flipSpin) k = k === 'top' ? 'slice' : 'top';
   const up = CFG.flipLob ? w.beta < 0 : w.beta > 0;
   if (mode === 'motion' && up && Math.abs(w.beta) > CFG.lobRatio * Math.max(Math.abs(w.ga), Math.abs(w.al))) k = 'lob';
-  doSwing(Math.max(0.5, Math.min(1.8, w.peak / 1.8)), k);
+  const d = mode === 'motion' && w.f ? dirScore(w.f) : null;
+  doSwing(Math.max(0.5, Math.min(1.8, w.peak / 1.8)), k, d);
 }
 $('sensBtn').onclick = async () => {
   $('serr').textContent = '';
@@ -311,14 +366,14 @@ $('sensBtn').onclick = async () => {
   addEventListener('devicemotion', onMotion);
   setTimeout(() => {
     if (!gotData) { $('serr').textContent = 'Sensor tidak terbaca di HP ini. Pilih Kontroler.'; return; }
-    sensorOn = true; mode = 'motion'; calib = []; [...document.querySelectorAll('.dots i')].forEach(d => d.classList.remove('on')); show('calib');
+    sensorOn = true; mode = 'motion'; startCalib();
   }, 900);
 };
 $('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; finishSetup(); };
-$('skipCal').onclick = () => { const c = JSON.parse(store.get('ssCal') || 'null'); if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
+$('skipCal').onclick = () => { let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion');
-  $('ctrlHint').textContent = mode === 'motion' ? 'Karakter lari sendiri · ayun awal = kiri, telat = kanan · putar pergelangan = topspin/backspin · ayun ke atas = lob' : 'Analog untuk bergerak · tekan AYUN untuk memukul';
+  $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = bola ke kiri' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin · ayun ke atas = lob' : 'Analog untuk bergerak · tekan AYUN untuk memukul';
   sendWS({ t: 'ready', sensor: sensorOn, mode }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
 }
 addEventListener('contextmenu', e => e.preventDefault());
