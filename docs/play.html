@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a7cff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Smash Segar! · Kontroler</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:ital,wght@1,800&display=swap">
+<style>
+:root{--ink:#12233a;--pc:#0a7cff;--pcl:#9fdcff;--ok:#118a4a;--bad:#d33a2c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Fredoka","Trebuchet MS",Arial,sans-serif;color:var(--ink);background:linear-gradient(#6fcdfc,#d8f3ff);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+.screen{position:fixed;inset:0;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.card{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink)}
+.rb{font-family:Rubik,Fredoka,sans-serif;font-style:italic;font-weight:800}
+.title{color:#fff;text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),-3px -3px 0 var(--ink);text-align:center;line-height:1;margin:0}
+.title em{color:#ffe14d;font-style:inherit}
+.center{display:grid;place-items:center;overflow:auto;touch-action:auto}
+.panel{width:min(420px,100%);padding:20px;display:grid;gap:14px;text-align:center}
+label{font-weight:600;font-size:16px;display:grid;gap:6px;text-align:left}
+input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px solid var(--ink);border-radius:14px;color:var(--ink);width:100%;user-select:text;-webkit-user-select:text}
+#jcode{text-transform:uppercase;letter-spacing:6px;text-align:center}
+.btn{font:700 22px "Fredoka",Arial,sans-serif;color:#fff;background:radial-gradient(circle at 35% 25%,var(--pcl),var(--pc) 60%);border:3px solid var(--ink);border-radius:999px;padding:12px 16px;box-shadow:0 5px 0 var(--ink);cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink);font-size:17px;padding:9px 14px}
+.btn.green{background:radial-gradient(circle at 35% 25%,#b6ffc0,#1fbf5a 60%)}
+.err{color:var(--bad);font-weight:600;min-height:1.2em}
+.panel>.who{justify-self:center}
+.who{display:inline-block;font-size:18px;color:#fff;background:var(--pc);border:3px solid var(--ink);border-radius:999px;padding:2px 14px}
+.muted{color:#4d6378;font-size:15px;margin:0}
+.dots{display:flex;gap:12px;justify-content:center}
+.dots i{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);background:#fff}
+.dots i.on{background:#1fbf5a}
+.meter{height:14px;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe14d,#ff5a1f);transition:width .08s}
+.phoneico{width:54px;height:88px;border:5px solid var(--ink);border-radius:12px;margin:4px auto;background:var(--pcl);transform-origin:50% 90%;animation:sw 1.4s ease-in-out infinite}
+@keyframes sw{0%,100%{transform:rotate(-35deg)}50%{transform:rotate(35deg)}}
+@media (prefers-reduced-motion:reduce){.phoneico{animation:none}}
+
+/* controller */
+#ctrl{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ping{font-size:13px;font-weight:600;background:#ffffffc0;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.ping i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:5px}
+.ping.slow i{background:#f2a516}.ping.bad i{background:var(--bad)}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;background:var(--ink);color:#fff;border-radius:16px;padding:8px 12px;gap:8px}
+.score .n{font-size:14px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score .v{font-size:40px;line-height:1}
+.score .g{font-size:13px;opacity:.85}
+.score>div:last-child{text-align:right}
+.vs{font-size:22px;opacity:.6}
+#mid{display:grid;place-items:center;align-content:center;gap:12px;text-align:center}
+#cst{font-size:24px;font-weight:700;background:#ffffffe0;border:3px solid var(--ink);border-radius:18px;padding:10px 16px;max-width:100%}
+#cst.hot{background:#7dffb0}
+#cst.pow{background:#ffd08a}
+.flash{animation:fl .35s}
+@keyframes fl{0%{transform:scale(1.15);background:#ffe14d}100%{transform:scale(1)}}
+.pw{display:flex;gap:6px}.pw i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);background:#fff}.pw i.on{background:#ff9d1f}
+#lobbyBox{display:grid;gap:10px;width:min(360px,100%)}
+.pad{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+#stick{position:relative;width:min(62vw,240px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.55);border:3px solid var(--ink);justify-self:center;touch-action:none}
+#stick::before{content:"";position:absolute;inset:22%;border-radius:50%;border:2px dashed rgba(18,35,58,.3)}
+#stick span{position:absolute;font-weight:700;font-size:12px;color:#4d6378}
+#knob{position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;margin:-19% 0 0 -19%;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--pcl),var(--pc) 60%);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(18,35,58,.4)}
+#swingBtn{width:min(24vw,96px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd08a,#ff5a1f 65%);border:3px solid var(--ink);color:#fff;font-size:17px;box-shadow:0 4px 0 var(--ink);touch-action:none}
+#swingBtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.hint{font-size:13px;color:#4d6378;text-align:center;margin:0}
+.over{position:fixed;inset:0;display:grid;place-items:center;background:#12233aee;color:#fff;text-align:center;padding:24px;z-index:5;font-size:20px;font-weight:600}
+.over .big{font-size:36px;font-weight:700}
+#done .card{color:var(--ink)}
+.choice{display:grid;gap:4px;text-align:left;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:0 5px 0 var(--ink);font:500 15px "Fredoka",Arial,sans-serif;color:#4d6378;cursor:pointer}
+.choice b{font-size:26px;color:var(--pc)}
+.choice:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+#skillBtn{width:100%;min-height:min(34vh,220px);border-radius:28px;border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);color:#fff;font-size:clamp(26px,8vw,40px);line-height:1.1;background:radial-gradient(circle at 35% 25%,#ffe9a8,#ff9d1f 60%);touch-action:none;padding:10px}
+#skillBtn small{display:block;font:700 15px "Fredoka",Arial,sans-serif;margin-top:6px}
+#skillBtn:disabled{background:#c9d6e2;color:#4d6378;box-shadow:0 3px 0 var(--ink)}
+#skillBtn:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+body.motion .pad{display:none}
+body:not(.motion) #skillBtn{display:none}
+</style>
+</head>
+<body>
+
+<div id="join" class="screen center">
+  <form class="card panel" id="jform" autocomplete="off">
+    <h1 class="title rb" style="font-size:40px">Smash <em>Segar!</em></h1>
+    <div id="slotlabel" hidden><span class="who rb">PEMAIN 1</span></div>
+    <label id="codewrap">Kode ruang (lihat di layar besar)<input id="jcode" maxlength="4" autocapitalize="characters" placeholder="ABCD"></label>
+    <label>Nama kamu<input id="jname" maxlength="14" placeholder="Contoh: Rina"></label>
+    <button class="btn" type="submit" id="jbtn">Gabung</button>
+    <div class="err" id="jerr"></div>
+  </form>
+</div>
+
+<div id="sensor" class="screen center" hidden>
+  <div class="card panel">
+    <span class="who rb" id="who1">PEMAIN 1</span>
+    <h2 style="margin:0">Pilih cara main</h2>
+    <button class="choice" id="pickPad" type="button"><b class="rb">🎮 Kontroler</b><span>Analog untuk lari, tombol AYUN untuk memukul. Ambil botol dengan jalan ke botolnya.</span></button>
+    <button class="choice" id="sensBtn" type="button"><b class="rb">📱 Sensor</b><span>Karakter lari sendiri mengejar bola. Kamu cukup mengayun HP seperti raket, plus satu tombol SKILL.</span></button>
+    <div class="err" id="serr"></div>
+  </div>
+</div>
+
+<div id="calib" class="screen center" hidden>
+  <div class="card panel">
+    <span class="who rb" id="who2">PEMAIN 1</span>
+    <h2 style="margin:0">Kalibrasi</h2>
+    <p class="muted">Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.</p>
+    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="meter"><b id="meter"></b></div>
+    <button class="btn ghost" id="skipCal">Lewati</button>
+  </div>
+</div>
+
+<div id="ctrl" class="screen" hidden>
+  <div class="top"><span class="who rb" id="cwho">PEMAIN 1</span><span class="ping" id="ping"><i></i><span>–</span></span></div>
+  <div class="score rb">
+    <div><div class="n" id="nMe">Kamu</div><div class="v" id="vMe">0</div><div class="g" id="gMe">Game 0</div></div>
+    <div class="vs">–</div>
+    <div><div class="n" id="nOp">Lawan</div><div class="v" id="vOp">0</div><div class="g" id="gOp">Game 0</div></div>
+  </div>
+  <div id="mid">
+    <div id="lobbyBox" hidden>
+      <div id="lobbyTxt" style="font-size:20px;font-weight:700">Menunggu pertandingan mulai…</div>
+      <button class="btn green" id="cpuBtn" hidden>Lawan Komputer</button>
+      <p class="hint" id="lobbyHint"></p>
+    </div>
+    <div id="cst">Ayunkan HP saat bola dekat</div>
+    <div class="pw" id="pw" aria-label="Power Shot"><i></i><i></i><i></i></div>
+  </div>
+  <div>
+    <div class="pad">
+      <div id="stick"><span style="top:6px;left:50%;transform:translateX(-50%)">MAJU</span><span style="bottom:6px;left:50%;transform:translateX(-50%)">MUNDUR</span><div id="knob"></div></div>
+      <button id="swingBtn" class="rb">AYUN</button>
+    </div>
+    <button id="skillBtn" class="rb" disabled>SKILL<small id="skillTxt">Botol belum ada</small></button>
+    <p class="hint" id="ctrlHint">Analog untuk bergerak · ayunkan HP untuk memukul</p>
+  </div>
+</div>
+
+<div id="recon" class="over" hidden><div><div class="big">Menyambung ulang…</div>Tunggu sebentar, jangan tutup halaman ini</div></div>
+<div id="done" class="over" hidden><div class="card panel"><h2 class="title rb" style="font-size:32px" id="doneT">Terima kasih!</h2><div id="donemsg">Terima kasih sudah main!</div><button class="btn" type="button" id="again">Main lagi</button></div></div>
+
+<script>window.SS_P2P="phone"</script><script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script src="p2p.js"></script>
+<script>
+{
+/* ===== settings you may tweak ===== */
+const CFG = { flipSpin: false, flipLob: false, lobRatio: 1.4, minRot: 150, minAcc: 6, cooldownMs: 450 };
+
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
+let code = (q.get('r') || '').toUpperCase(), wantSlot = Number(q.get('p')) || 0;
+let mode = 'pad', ws = null, slot = null, joined = false, wantJoin = false, ready = false, sensorOn = false;
+if (code) { $('jcode').value = code; $('codewrap').hidden = true; }
+if (wantSlot === 1 || wantSlot === 2) { $('slotlabel').hidden = false; $('slotlabel').firstElementChild.textContent = 'PEMAIN ' + wantSlot; setColor(wantSlot); }
+$('jname').value = store.get('ssName') || '';
+function setColor(s) { const r = document.documentElement.style; r.setProperty('--pc', s === 2 ? '#ff5a1f' : '#0a7cff'); r.setProperty('--pcl', s === 2 ? '#ffd08a' : '#9fdcff'); }
+function show(id) { for (const k of ['join', 'sensor', 'calib', 'ctrl']) $(k).hidden = k !== id; }
+function sendWS(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+
+/* ===== network ===== */
+function connect() {
+  ws = new (window.SSWebSocket || WebSocket)((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { if (wantJoin) doJoin(); };
+  ws.onclose = () => { if (joined) $('recon').hidden = false; setTimeout(connect, 1000); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'joined') {
+      const again = joined; joined = true; slot = m.slot; setColor(slot);
+      store.set('ssTok_' + code, m.token); store.set('ssSlot_' + code, m.slot);
+      $('recon').hidden = true; $('done').hidden = true;
+      for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = m.name;
+      if (ready) { sendWS({ t: 'ready', sensor: sensorOn, mode }); show('ctrl'); }
+      else if (!again) show('sensor');
+      wake();
+    }
+    if (m.t === 'error') {
+      wantJoin = false; $('jbtn').disabled = false; $('jerr').textContent = m.text;
+      if (m.reason === 'room') $('codewrap').hidden = false;
+      if (joined) { joined = false; show('join'); }
+    }
+    if (m.t === 'state') render(m);
+    if (m.t === 'buzz') vib(m.p);
+    if (m.t === 'result') {
+      $('doneT').textContent = m.win ? 'Kamu menang!' : 'Pertandingan selesai';
+      $('donemsg').textContent = (m.win ? 'Keren! ' : 'Hampir! ') + `Skor game ${m.gm} – ${m.go}. Terima kasih sudah main!`;
+      vib(m.win ? [100, 60, 100, 60, 200] : [200]);
+    }
+    if (m.t === 'kicked') {
+      joined = false; wantJoin = false; ready = false; resetStick(); store.set('ssTok_' + code, '');
+      $('done').hidden = false;
+    }
+    if (m.t === 'pong') showPing(performance.now() - m.ts);
+  };
+}
+function doJoin() { sendWS({ t: 'join', code, slot: wantSlot || Number(store.get('ssSlot_' + code)) || 0, name: $('jname').value.trim(), token: store.get('ssTok_' + code) || undefined }); }
+$('jform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  code = $('jcode').value.toUpperCase().trim();
+  if (!/^[A-Z]{4}$/.test(code)) { $('jerr').textContent = 'Kode ruang harus 4 huruf.'; return; }
+  store.set('ssName', $('jname').value.trim());
+  $('jerr').textContent = ''; $('jbtn').disabled = true; wantJoin = true; doJoin();
+});
+$('again').onclick = () => { $('done').hidden = true; wantSlot = 0; $('jbtn').disabled = false; show('join'); };
+if (code && store.get('ssTok_' + code)) wantJoin = true;
+connect();
+setInterval(() => { if (joined) sendWS({ t: 'ping', ts: performance.now() }); }, 2000);
+function showPing(ms) { const p = $('ping'); p.querySelector('span').textContent = Math.round(ms) + ' ms'; p.classList.toggle('slow', ms > 120 && ms <= 250); p.classList.toggle('bad', ms > 250); }
+function vib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
+let lock = null;
+async function wake() { try { if (!lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && joined) wake(); else resetStick(); });
+
+/* ===== state from the big screen ===== */
+function render(m) {
+  const lobby = m.phase === 'lobby';
+  $('lobbyBox').hidden = !lobby; $('cst').hidden = lobby; $('pw').hidden = lobby;
+  if (lobby) {
+    $('cpuBtn').hidden = !m.canCpu;
+    $('lobbyTxt').textContent = m.canCpu ? (m.other ? 'Pemain 2 sudah siap, sebentar lagi mulai!' : 'Kamu siap!') : 'Menunggu pertandingan mulai…';
+    $('lobbyHint').textContent = m.canCpu && !m.other ? 'Pilih lawan komputer, atau tunggu Pemain 2 memindai QR.' : '';
+  }
+  $('vMe').textContent = m.me; $('vOp').textContent = m.op; $('gMe').textContent = 'Game ' + m.gm; $('gOp').textContent = 'Game ' + m.go;
+  $('nOp').textContent = m.opName || 'Lawan';
+  [...$('pw').children].forEach((d, i) => d.classList.toggle('on', m.combo > i || m.power));
+  const st = $('cst'); st.classList.toggle('pow', !!m.power); st.classList.remove('hot');
+  st.textContent = m.serve ? 'Giliran kamu servis: ayunkan HP!' : m.power ? 'POWER SHOT siap! Ayun sekuat tenaga' : 'Ayunkan HP saat bola dekat';
+  if (m.pu && !m.serve) st.textContent = m.pu + ' aktif!' + (m.power ? ' POWER SHOT siap!' : '');
+  $('skillBtn').disabled = !m.bottle || lobby; $('skillTxt').textContent = m.bottle ? 'Ambil: ' + m.bottle : 'Botol belum ada';
+}
+
+/* ===== joystick (4 directions, analog) ===== */
+const stick = $('stick'), knob = $('knob');
+let sid = null, sx = 0, sz = 0, lastSent = 0, sent = { x: 0, z: 0 };
+function sendStick(force) {
+  const now = performance.now();
+  if (!force && now - lastSent < 45) return;
+  if (!force && Math.abs(sx - sent.x) < 0.04 && Math.abs(sz - sent.z) < 0.04) return;
+  lastSent = now; sent = { x: sx, z: sz }; sendWS({ t: 'in', x: +sx.toFixed(2), z: +sz.toFixed(2) });
+}
+function moveStick(e) {
+  const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, max = r.width * 0.36;
+  let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > max) { dx *= max / l; dy *= max / l; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  sx = dx / max; sz = -dy / max; if (Math.hypot(sx, sz) < 0.15) sx = sz = 0;
+  sendStick(false);
+}
+stick.addEventListener('pointerdown', (e) => { e.preventDefault(); sid = e.pointerId; stick.setPointerCapture(sid); moveStick(e); });
+stick.addEventListener('pointermove', (e) => { if (e.pointerId === sid) moveStick(e); });
+function resetStick() { sid = null; knob.style.transform = ''; sx = sz = 0; sendStick(true); }
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(ev, (e) => { if (e.pointerId === sid) resetStick(); });
+setInterval(() => { if (sid !== null) sendStick(true); }, 250);
+
+/* ===== swing ===== */
+function doSwing(s, k) {
+  sendWS({ t: 'swing', s: +s.toFixed(2), k }); vib(25);
+  const st = $('cst'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
+}
+$('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); doSwing(1, 'top'); });
+$('skillBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if ($('skillBtn').disabled) return; sendWS({ t: 'skill' }); vib([30, 30, 60]); $('skillBtn').disabled = true; });
+$('cpuBtn').onclick = () => { sendWS({ t: 'cpu' }); $('cpuBtn').hidden = true; $('lobbyTxt').textContent = 'Mulai lawan komputer!'; };
+
+/* motion: rotation speed (deg/s) and acceleration (m/s²), thresholds set by calibration */
+let thR = 260, thA = 11, win = null, lastSw = 0, gotData = false, calib = null;
+function onMotion(e) {
+  const r = e.rotationRate || {};
+  const rot = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
+  const a = e.acceleration; let acc;
+  if (a && a.x != null) acc = Math.hypot(a.x, a.y, a.z);
+  else { const g = e.accelerationIncludingGravity || {}; acc = Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81); }
+  if (rot || acc) gotData = true;
+  const sc = Math.max(rot / thR, acc / thA), now = performance.now();
+  if (calib) $('meter').style.width = Math.min(100, sc * 60) + '%';
+  if (win) {
+    win.peak = Math.max(win.peak, sc); win.rot = Math.max(win.rot, rot); win.acc = Math.max(win.acc, acc); win.beta += r.beta || 0; win.ga += r.gamma || 0; win.al += r.alpha || 0;
+    if (now - win.t0 > 140) { endSwing(win); win = null; }
+    return;
+  }
+  if (sc > 1 && now - lastSw > CFG.cooldownMs) { lastSw = now; win = { t0: now, peak: sc, rot, acc, beta: r.beta || 0, ga: r.gamma || 0, al: r.alpha || 0 }; }
+}
+function endSwing(w) {
+  if (calib) {
+    calib.push(w); [...document.querySelectorAll('.dots i')].forEach((d, i) => d.classList.toggle('on', i < calib.length)); vib(40);
+    if (calib.length >= 3) {
+      const avgR = calib.reduce((s, c) => s + c.rot, 0) / 3, avgA = calib.reduce((s, c) => s + c.acc, 0) / 3;
+      thR = Math.max(CFG.minRot, avgR * 0.45); thA = Math.max(CFG.minAcc, avgA * 0.45);
+      store.set('ssCal', JSON.stringify({ thR, thA })); calib = null; setTimeout(finishSetup, 350);
+    }
+    return;
+  }
+  if (!ready || $('ctrl').hidden) return;
+  let k = w.ga >= 0 ? 'top' : 'slice'; if (CFG.flipSpin) k = k === 'top' ? 'slice' : 'top';
+  const up = CFG.flipLob ? w.beta < 0 : w.beta > 0;
+  if (mode === 'motion' && up && Math.abs(w.beta) > CFG.lobRatio * Math.max(Math.abs(w.ga), Math.abs(w.al))) k = 'lob';
+  doSwing(Math.max(0.5, Math.min(1.8, w.peak / 1.8)), k);
+}
+$('sensBtn').onclick = async () => {
+  $('serr').textContent = '';
+  if (!window.isSecureContext) { $('serr').textContent = 'Sensor gerak butuh alamat HTTPS. Pilih Kontroler dulu.'; return; }
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const res = await DeviceMotionEvent.requestPermission();
+      if (res !== 'granted') { $('serr').textContent = 'Izin sensor ditolak. Tutup dan buka lagi halaman ini, atau pilih Kontroler.'; return; }
+    }
+  } catch (err) { $('serr').textContent = 'Izin sensor gagal diminta. Pilih Kontroler.'; return; }
+  addEventListener('devicemotion', onMotion);
+  setTimeout(() => {
+    if (!gotData) { $('serr').textContent = 'Sensor tidak terbaca di HP ini. Pilih Kontroler.'; return; }
+    sensorOn = true; mode = 'motion'; calib = []; [...document.querySelectorAll('.dots i')].forEach(d => d.classList.remove('on')); show('calib');
+  }, 900);
+};
+$('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; finishSetup(); };
+$('skipCal').onclick = () => { const c = JSON.parse(store.get('ssCal') || 'null'); if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
+function finishSetup() {
+  ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion');
+  $('ctrlHint').textContent = mode === 'motion' ? 'Karakter lari sendiri · ayun awal = kiri, telat = kanan · putar pergelangan = topspin/backspin · ayun ke atas = lob' : 'Analog untuk bergerak · tekan AYUN untuk memukul';
+  sendWS({ t: 'ready', sensor: sensorOn, mode }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
+}
+addEventListener('contextmenu', e => e.preventDefault());
+}
+</script>
+</body>
+</html>

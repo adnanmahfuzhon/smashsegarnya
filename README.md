@@ -73,3 +73,4 @@ Setiap pemain punya botol bonus sendiri yang diletakkan di luar garis lapangan, 
 
 - Grafis 3D dengan Three.js, semua model dibuat dari kode.
 - Server Node.js dengan WebSocket untuk menghubungkan layar besar dan HP.
+- Versi tanpa server di folder `docs/` (GitHub Pages): layar besar dan HP tersambung langsung lewat WebRTC (PeerJS).
