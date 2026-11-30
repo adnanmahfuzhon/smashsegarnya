@@ -71,6 +71,15 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
 .over{position:fixed;inset:0;display:grid;place-items:center;background:#12233aee;color:#fff;text-align:center;padding:24px;z-index:5;font-size:20px;font-weight:600}
 .over .big{font-size:36px;font-weight:700}
 #done .card{color:var(--ink)}
+.choice{display:grid;gap:4px;text-align:left;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:0 5px 0 var(--ink);font:500 15px "Fredoka",Arial,sans-serif;color:#4d6378;cursor:pointer}
+.choice b{font-size:26px;color:var(--pc)}
+.choice:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+#skillBtn{width:100%;min-height:min(34vh,220px);border-radius:28px;border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink);color:#fff;font-size:clamp(26px,8vw,40px);line-height:1.1;background:radial-gradient(circle at 35% 25%,#ffe9a8,#ff9d1f 60%);touch-action:none;padding:10px}
+#skillBtn small{display:block;font:700 15px "Fredoka",Arial,sans-serif;margin-top:6px}
+#skillBtn:disabled{background:#c9d6e2;color:#4d6378;box-shadow:0 3px 0 var(--ink)}
+#skillBtn:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+body.motion .pad{display:none}
+body:not(.motion) #skillBtn{display:none}
 </style>
 </head>
 <body>
@@ -89,11 +98,9 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
 <div id="sensor" class="screen center" hidden>
   <div class="card panel">
     <span class="who rb" id="who1">PEMAIN 1</span>
-    <div class="phoneico"></div>
-    <h2 style="margin:0">Pegang HP seperti raket</h2>
-    <p class="muted">Raket diayun dengan menggerakkan HP. Pegang erat (pakai tali gantungan kalau ada), jempol di analog.</p>
-    <button class="btn" id="sensBtn">Aktifkan sensor gerak</button>
-    <button class="btn ghost" id="noSens">Main pakai tombol saja</button>
+    <h2 style="margin:0">Pilih cara main</h2>
+    <button class="choice" id="pickPad" type="button"><b class="rb">🎮 Kontroler</b><span>Analog untuk lari, tombol AYUN untuk memukul. Ambil botol dengan jalan ke botolnya.</span></button>
+    <button class="choice" id="sensBtn" type="button"><b class="rb">📱 Sensor</b><span>Karakter lari sendiri mengejar bola. Kamu cukup mengayun HP seperti raket, plus satu tombol SKILL.</span></button>
     <div class="err" id="serr"></div>
   </div>
 </div>
@@ -130,6 +137,7 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
       <div id="stick"><span style="top:6px;left:50%;transform:translateX(-50%)">MAJU</span><span style="bottom:6px;left:50%;transform:translateX(-50%)">MUNDUR</span><div id="knob"></div></div>
       <button id="swingBtn" class="rb">AYUN</button>
     </div>
+    <button id="skillBtn" class="rb" disabled>SKILL<small id="skillTxt">Botol belum ada</small></button>
     <p class="hint" id="ctrlHint">Analog untuk bergerak · ayunkan HP untuk memukul</p>
   </div>
 </div>
@@ -140,13 +148,13 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
 <script>
 {
 /* ===== settings you may tweak ===== */
-const CFG = { flipSpin: false, minRot: 150, minAcc: 6, cooldownMs: 450 };
+const CFG = { flipSpin: false, flipLob: false, lobRatio: 1.4, minRot: 150, minAcc: 6, cooldownMs: 450 };
 
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
 let code = (q.get('r') || '').toUpperCase(), wantSlot = Number(q.get('p')) || 0;
-let ws = null, slot = null, joined = false, wantJoin = false, ready = false, sensorOn = false;
+let mode = 'pad', ws = null, slot = null, joined = false, wantJoin = false, ready = false, sensorOn = false;
 if (code) { $('jcode').value = code; $('codewrap').hidden = true; }
 if (wantSlot === 1 || wantSlot === 2) { $('slotlabel').hidden = false; $('slotlabel').firstElementChild.textContent = 'PEMAIN ' + wantSlot; setColor(wantSlot); }
 $('jname').value = store.get('ssName') || '';
@@ -166,7 +174,7 @@ function connect() {
       store.set('ssTok_' + code, m.token); store.set('ssSlot_' + code, m.slot);
       $('recon').hidden = true; $('done').hidden = true;
       for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = m.name;
-      if (ready) { sendWS({ t: 'ready', sensor: sensorOn }); show('ctrl'); }
+      if (ready) { sendWS({ t: 'ready', sensor: sensorOn, mode }); show('ctrl'); }
       else if (!again) show('sensor');
       wake();
     }
@@ -222,6 +230,7 @@ function render(m) {
   const st = $('cst'); st.classList.toggle('pow', !!m.power); st.classList.remove('hot');
   st.textContent = m.serve ? 'Giliran kamu servis: ayunkan HP!' : m.power ? 'POWER SHOT siap! Ayun sekuat tenaga' : 'Ayunkan HP saat bola dekat';
   if (m.pu && !m.serve) st.textContent = m.pu + ' aktif!' + (m.power ? ' POWER SHOT siap!' : '');
+  $('skillBtn').disabled = !m.bottle || lobby; $('skillTxt').textContent = m.bottle ? 'Ambil: ' + m.bottle : 'Botol belum ada';
 }
 
 /* ===== joystick (4 directions, analog) ===== */
@@ -252,6 +261,7 @@ function doSwing(s, k) {
   const st = $('cst'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
 }
 $('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); doSwing(1, 'top'); });
+$('skillBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if ($('skillBtn').disabled) return; sendWS({ t: 'skill' }); vib([30, 30, 60]); $('skillBtn').disabled = true; });
 $('cpuBtn').onclick = () => { sendWS({ t: 'cpu' }); $('cpuBtn').hidden = true; $('lobbyTxt').textContent = 'Mulai lawan komputer!'; };
 
 /* motion: rotation speed (deg/s) and acceleration (m/s²), thresholds set by calibration */
@@ -266,11 +276,11 @@ function onMotion(e) {
   const sc = Math.max(rot / thR, acc / thA), now = performance.now();
   if (calib) $('meter').style.width = Math.min(100, sc * 60) + '%';
   if (win) {
-    win.peak = Math.max(win.peak, sc); win.rot = Math.max(win.rot, rot); win.acc = Math.max(win.acc, acc); win.beta += r.beta || 0;
+    win.peak = Math.max(win.peak, sc); win.rot = Math.max(win.rot, rot); win.acc = Math.max(win.acc, acc); win.beta += r.beta || 0; win.ga += r.gamma || 0; win.al += r.alpha || 0;
     if (now - win.t0 > 140) { endSwing(win); win = null; }
     return;
   }
-  if (sc > 1 && now - lastSw > CFG.cooldownMs) { lastSw = now; win = { t0: now, peak: sc, rot, acc, beta: r.beta || 0 }; }
+  if (sc > 1 && now - lastSw > CFG.cooldownMs) { lastSw = now; win = { t0: now, peak: sc, rot, acc, beta: r.beta || 0, ga: r.gamma || 0, al: r.alpha || 0 }; }
 }
 function endSwing(w) {
   if (calib) {
@@ -283,30 +293,32 @@ function endSwing(w) {
     return;
   }
   if (!ready || $('ctrl').hidden) return;
-  let k = w.beta >= 0 ? 'top' : 'slice'; if (CFG.flipSpin) k = k === 'top' ? 'slice' : 'top';
+  let k = w.ga >= 0 ? 'top' : 'slice'; if (CFG.flipSpin) k = k === 'top' ? 'slice' : 'top';
+  const up = CFG.flipLob ? w.beta < 0 : w.beta > 0;
+  if (mode === 'motion' && up && Math.abs(w.beta) > CFG.lobRatio * Math.max(Math.abs(w.ga), Math.abs(w.al))) k = 'lob';
   doSwing(Math.max(0.5, Math.min(1.8, w.peak / 1.8)), k);
 }
 $('sensBtn').onclick = async () => {
   $('serr').textContent = '';
-  if (!window.isSecureContext) { $('serr').textContent = 'Sensor gerak butuh alamat HTTPS. Pakai tombol saja dulu.'; return; }
+  if (!window.isSecureContext) { $('serr').textContent = 'Sensor gerak butuh alamat HTTPS. Pilih Kontroler dulu.'; return; }
   try {
     if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
       const res = await DeviceMotionEvent.requestPermission();
-      if (res !== 'granted') { $('serr').textContent = 'Izin sensor ditolak. Tutup dan buka lagi halaman ini, atau pakai tombol saja.'; return; }
+      if (res !== 'granted') { $('serr').textContent = 'Izin sensor ditolak. Tutup dan buka lagi halaman ini, atau pilih Kontroler.'; return; }
     }
-  } catch (err) { $('serr').textContent = 'Izin sensor gagal diminta. Pakai tombol saja.'; return; }
+  } catch (err) { $('serr').textContent = 'Izin sensor gagal diminta. Pilih Kontroler.'; return; }
   addEventListener('devicemotion', onMotion);
   setTimeout(() => {
-    if (!gotData) { $('serr').textContent = 'Sensor tidak terbaca di HP ini. Pakai tombol AYUN saja.'; return; }
-    sensorOn = true; calib = []; [...document.querySelectorAll('.dots i')].forEach(d => d.classList.remove('on')); show('calib');
+    if (!gotData) { $('serr').textContent = 'Sensor tidak terbaca di HP ini. Pilih Kontroler.'; return; }
+    sensorOn = true; mode = 'motion'; calib = []; [...document.querySelectorAll('.dots i')].forEach(d => d.classList.remove('on')); show('calib');
   }, 900);
 };
-$('noSens').onclick = () => { sensorOn = false; finishSetup(); };
+$('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; finishSetup(); };
 $('skipCal').onclick = () => { const c = JSON.parse(store.get('ssCal') || 'null'); if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
 function finishSetup() {
-  ready = true; show('ctrl');
-  $('ctrlHint').textContent = sensorOn ? 'Analog untuk bergerak · ayunkan HP untuk memukul (tombol AYUN cadangan)' : 'Analog untuk bergerak · tekan AYUN untuk memukul';
-  sendWS({ t: 'ready', sensor: sensorOn }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
+  ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion');
+  $('ctrlHint').textContent = mode === 'motion' ? 'Karakter lari sendiri · ayun awal = kiri, telat = kanan · putar pergelangan = topspin/backspin · ayun ke atas = lob' : 'Analog untuk bergerak · tekan AYUN untuk memukul';
+  sendWS({ t: 'ready', sensor: sensorOn, mode }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
 }
 addEventListener('contextmenu', e => e.preventDefault());
 }

@@ -43,7 +43,10 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 ## Kontroler
 
-- **HP (utama):** pindai QR di layar. Analog 4 arah untuk maju, mundur, kiri, dan kanan. Raket diayun dengan menggerakkan HP. Ayunan keras menghasilkan bola cepat, dan arah ayunan menentukan topspin atau slice. HP bergetar saat bola dekat dan saat raket kena bola.
+- **HP (utama):** pindai QR di layar, lalu pilih cara main:
+  - **Kontroler:** analog 4 arah untuk lari dan tombol AYUN untuk memukul. Botol bonus diambil dengan jalan ke botolnya.
+  - **Sensor:** karakter lari sendiri mengejar bola, pemain cukup mengayun HP seperti raket. Ayun lebih awal mengarahkan bola ke kiri, telat ke kanan. Putar pergelangan untuk topspin atau backspin, ayun dari bawah ke atas untuk lob. Satu tombol besar **SKILL** langsung mengambil skill dari botol bonus.
+  - HP bergetar saat raket kena bola.
 - **Dash guling:** kalau bola jauh, tekan arah ke tempat bola jatuh dan maskot langsung berguling cepat sekitar 2 langkah. Setelah itu ada jeda sebentar sebelum bisa dash lagi, jadi tidak bisa dash terus dari ujung ke ujung.
 - **Keyboard (cadangan):** P1 memakai WASD + Spasi, P2 memakai panah + Enter.
 
@@ -58,7 +61,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 ## Botol bonus
 
-Setiap pemain punya botol bonus sendiri yang diletakkan di luar garis lapangan, di sisinya masing-masing, jadi kesempatannya sama. Jalan ke botol itu kapan saja untuk mengambil skillnya. Nama skill terlihat di atas botol. Setiap kali poin bertambah, posisi botol dan skillnya diacak lagi.
+Setiap pemain punya botol bonus sendiri yang diletakkan di luar garis lapangan, di sisinya masing-masing, jadi kesempatannya sama. Jalan ke botol itu kapan saja untuk mengambil skillnya. Nama skill terlihat di atas botol. Saat skill aktif atau Power Shot siap, keterangannya muncul sebagai balon komik di atas kepala pemain. Setiap kali poin bertambah, posisi botol dan skillnya diacak lagi.
 
 | Skill | Efek |
 | --- | --- |
