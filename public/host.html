@@ -668,7 +668,7 @@ function swing(p,str=1,kind='top',dir){if(cine){cineSkip();return}if(p.swingT>=0
 function shotF(p){if(p.ctrl==='cpu'){if(mode==='demo')return rnd(0.95,1.25);const r=Math.random();return r<0.06?rnd(1.75,1.9):r<0.12?rnd(0.42,0.58):rnd(0.9,1.3)}return clamp(p.swStr||1,0.4,1.9)}
 function aimFor(p,power){if(p.auto){const e=clamp((p.pos.z-B.pos.z)*p.side/1.1,-1,1),k=p.swKind;
     const tx=typeof p.swDir==='number'?p.side*p.swDir*4.4+rnd(-0.35,0.35):-p.side*e*4.2+rnd(-0.6,0.6);
-    return new THREE.Vector3(clamp(tx,-4.6,4.6),0,-p.side*(k==='lob'?rnd(9.3,10.6):k==='smash'?rnd(6.5,9.6):k==='slice'?rnd(5,7.5):rnd(7.5,10.4)))}
+    return new THREE.Vector3(clamp(tx,-4.6,4.6),0,-p.side*(k==='lob'?rnd(9.2,10.4):k==='smash'?rnd(6.5,9.6):k==='slice'?rnd(5,7.5):rnd(7.5,10.4)))}
   const inp=input(p);const opp=-p.side;
   let tx=clamp(inp.x*p.side*3.6+rnd(-1.3,1.3),-4.6,4.6);
   if(p.ctrl==='cpu')tx=clamp(-players[1-p.i].pos.x*0.5+rnd(-3.5,3.5),-4.6,4.6);

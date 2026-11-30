@@ -62,7 +62,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 - Pertandingan dimenangkan oleh yang lebih dulu menang **2 game**.
 - Servis bergantian setiap game.
 - Poin hilang kalau bola keluar (**OUT!**), kena net (**NET!**), tidak sampai ke seberang, atau memantul dua kali. Bola yang terbang jauh memantul di dinding tribun.
-- **Kekuatan pukulan:** ayunan pelan menghasilkan bola pelan dan pendek, yang terlalu pelan nyangkut di net. Ayunan kencang menghasilkan bola cepat, tapi yang terlalu kencang bisa out. Lob yang terlalu pelan tidak sampai. Di mode Kontroler dan keyboard, tombol pukul ditahan lalu dilepas: tahan sebentar = pelan, tahan lama = kencang. Komputer juga sesekali salah pukul.
+- **Kekuatan pukulan:** ayunan pelan menghasilkan bola pelan dan pendek, yang terlalu pelan nyangkut di net. Ayunan kencang menghasilkan bola cepat, tapi yang terlalu kencang bisa out. Lob yang terlalu pelan tidak sampai. Di mode Sensor, kekuatan diukur dari kecepatan putar HP dibanding ayunan biasa saat kalibrasi langkah 1: ayunan biasa masuk lapangan, baru ayunan lebih dari dua kali lebih kencang yang berisiko out. Di mode Kontroler dan keyboard, tombol pukul ditahan lalu dilepas: tahan sebentar = pelan, tahan lama = kencang. Komputer juga sesekali salah pukul.
 - **Power Shot:** setiap pukulan yang berhasil mengisi meter (3 titik oranye). Saat penuh muncul "POWER SHOT SIAP!" dan raket menyala, lalu pukulan berikutnya jadi bola jeruk yang melesat lebih cepat. Meter tidak hilang saat kalah poin.
 
 ## Botol bonus
