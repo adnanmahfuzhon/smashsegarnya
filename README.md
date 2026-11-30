@@ -42,6 +42,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 ## Animasi pertandingan
 
 - **Intro babak:** kamera zoom ke tiap maskot, nama pemain muncul dari samping, lalu tulisan besar "VS" di tengah.
+- **Jurus pamungkas:** poin penentu yang memenangkan sebuah game memicu cutscene gaya komik sebelum replay: close-up maskot pemenang dengan aura energi dan nama jurus (misalnya "SMASH KILAT JERUK!"), lalu panel komik terbelah dengan ledakan onomatopoeia ("DUAARR!!", "BYUURR!!") di antara pemenang dan muka kaget yang kalah, ditutup tulisan besar "GAME …!". Garis kecepatan dan titik halftone mengikuti warna pemenang. Bisa dilewati.
 - **Replay:** setiap poin masuk, momen terakhirnya diputar ulang dalam gerak lambat dari kamera samping. Bisa dilewati dengan Spasi, Enter, atau ayun HP.
 - **Podium:** pemenang melompat di podium emas nomor 1 dengan piala dan sinar di belakangnya, yang kalah berdiri di podium nomor 2 dengan muka sedih. Kertas confetti meledak dan berterbangan di seluruh stadion.
 
