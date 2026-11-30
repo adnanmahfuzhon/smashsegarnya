@@ -6,7 +6,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 ## Tampilan
 
-**Lobi:** pemain memindai QR untuk bergabung, dengan pertandingan demo berjalan di belakangnya.
+**Lobi:** logo besar dan menu di sisi kiri (MAIN, Dua Pemain, Lapangan, Cara Main, Layar Penuh), status Pemain 1 dan 2, serta QR untuk HP yang kecil di pojok kiri bawah. Pertandingan demo 3D tetap terlihat jelas di sisi kanan.
 
 ![Lobi](docs/lobi.png)
 

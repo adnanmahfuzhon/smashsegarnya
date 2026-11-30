@@ -152,6 +152,49 @@ button{font:inherit;cursor:pointer;border:0}
 #lobbymsg{text-align:center;font-weight:700;font-size:16px;margin:0;color:var(--ink)}
 #net{position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top,0px));background:#d33a2c;color:#fff;border-radius:999px;padding:4px 14px;font-weight:700;font-size:13px}
 body.touch #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+/* ===== home screen: menu column on the left, live 3D court behind, QR bottom-left ===== */
+#menu{display:block;place-items:initial;padding:0;background:none;pointer-events:none;z-index:3}
+#menu::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,26,52,.86) 0,rgba(8,26,52,.62) 28%,rgba(8,26,52,.18) 46%,transparent 60%),linear-gradient(0deg,rgba(8,26,52,.55),transparent 30%)}
+#menu .mside,#menu .mqr,#menu .mtop,#how{pointer-events:auto}
+.mside{position:absolute;left:clamp(16px,3vw,48px);top:clamp(14px,5vh,64px);width:min(470px,calc(100vw - 32px));display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px);max-height:calc(100vh - clamp(170px,24vh,230px));overflow:auto;scrollbar-width:none}
+.mside .logo{font-size:clamp(54px,8.2vw,118px);line-height:.86;text-align:left;transform:rotate(-3deg);transform-origin:left;margin:0 0 4px}
+.mwave{height:14px;width:min(330px,80%);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14'%3E%3Cpath d='M0 7 Q10 0 20 7 T40 7' fill='none' stroke='%239fdcff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x;background-size:40px 14px}
+.mlead{margin:0;color:#dcecff;font-size:clamp(14px,1.25vw,17px);max-width:420px}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:flex;width:auto;height:auto;align-items:center;gap:8px;background:rgba(10,30,60,.78);border:2px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:4px 14px 4px 4px;font-size:13px;transition:border-color .2s,transform .2s}
+.pchip.on{border-color:#ffe14d;transform:translateY(-1px)}
+.pchip i{font:italic 800 13px Rubik,sans-serif;background:var(--p1);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;border:2px solid #fff}
+.pchip i.c2{background:var(--p2)}
+.pchip b{font-weight:700}
+.pchip .ok{color:#6dffa8}.pchip .bad{color:#ff9a8f}
+.mbig{position:relative;text-align:left;background:linear-gradient(#ffe14d,#ffc21f);color:var(--ink);padding:14px 28px 14px 22px;clip-path:polygon(0 0,100% 0,96% 100%,0 100%);box-shadow:none;transition:transform .12s,filter .12s}
+.mbig b{display:block;font-size:clamp(34px,3.4vw,48px);line-height:1}
+.mbig span{font-weight:700;font-size:13px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mt{text-align:left;background:rgba(14,36,72,.9);color:#fff;padding:11px 18px 12px 16px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%);border-left:5px solid var(--p1);transition:transform .12s,background .12s}
+.mt:nth-child(2){border-left-color:#1fbf5a}.mt:nth-child(3){border-left-color:var(--p2)}.mt:nth-child(4){border-left-color:#ffe14d}
+.mt b{display:block;font:italic 800 clamp(16px,1.5vw,21px) Rubik,sans-serif;letter-spacing:.02em}
+.mt span{font-size:12px;opacity:.85}
+.mbig:hover,.mt:hover{transform:translateX(5px)}.mt:hover{background:rgba(22,56,108,.95)}
+.mbig:focus-visible,.mt:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.mbig:active,.mt:active{transform:translateX(2px) scale(.98)}
+#menu #lobbymsg{text-align:left;color:#fff;font-size:14px;font-weight:700;background:rgba(10,30,60,.6);border-radius:12px;padding:8px 12px;margin:0}
+.mqr{position:absolute;left:clamp(16px,3vw,48px);bottom:clamp(12px,3vh,36px);display:flex;align-items:flex-end;gap:10px;background:rgba(255,255,255,.96);border:3px solid var(--ink);border-radius:18px;padding:8px 12px 8px 8px;box-shadow:0 5px 0 var(--ink)}
+.qb{display:grid;justify-items:center;gap:2px;font:italic 800 12px Rubik,sans-serif;color:#fff;border-radius:12px;padding:4px 4px 3px}
+.qb img{width:clamp(78px,11vh,112px);height:clamp(78px,11vh,112px);background:#fff;border-radius:8px;display:block}
+.qtxt{font-size:12px;line-height:1.45;color:var(--ink);max-width:170px;padding-bottom:2px}
+.qtxt b.rb{font-size:22px;letter-spacing:3px;background:var(--ink);color:#fff;border-radius:8px;padding:0 8px;display:inline-block;margin-top:2px}
+.mtop{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(10,30,60,.82);color:#fff;border-radius:14px;padding:6px 8px 6px 16px;font-size:13px;white-space:nowrap}
+.mtop b{font:italic 800 15px Rubik,sans-serif}.mtop em{font-style:normal;color:#ffe14d;font-weight:800;letter-spacing:2px}
+.mtop button{background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:5px 10px;font-weight:700;font-size:12px}
+.mtop button:hover{background:rgba(255,255,255,.26)}
+#how{position:absolute;right:clamp(16px,3vw,48px);top:50%;transform:translateY(-50%);width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:18px 20px;display:grid;gap:12px}
+#how h2{margin:0;font-size:30px}
+@media(max-width:820px){#menu::before{background:linear-gradient(rgba(8,26,52,.82),rgba(8,26,52,.55))}.mtop{display:none}.mside{max-height:calc(100vh - 190px)}}
+@media(max-height:820px){.mside .logo{font-size:clamp(48px,6vw,76px)}.mlead{font-size:13px}.mt{padding:8px 14px 9px 14px}.mbig{padding:10px 24px 10px 18px}.mbig b{font-size:34px}.qb img{width:80px;height:80px}.mside{max-height:calc(100vh - 150px)}}
+@media(max-height:620px){.mlead,.mwave{display:none}}
+@media(max-width:820px){.qb img{width:64px;height:64px}.qtxt{font-size:11px}}
+#how .note{text-align:left!important;font-size:14px}
 </style>
 
 </head>
@@ -172,22 +215,31 @@ body.touch #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 <div id="tr"><span id="fps">-- fps</span><button class="btn hide" id="menuBtn">Menu (Esc)</button></div>
 
 <div id="menu">
-  <div class="card lob">
-    <h1 class="logo rb" style="text-align:center">Smash <em>Segar!</em></h1>
-    <p class="lead" style="text-align:center">Pindai QR dengan HP, lalu pegang HP seperti raket. Analog di HP untuk bergerak, ayunkan HP untuk memukul.</p>
-    <div class="qrs">
-      <div class="qc" id="q1"><div class="qh rb" style="background:var(--p1)">PEMAIN 1</div><img id="qr1" alt="QR Pemain 1"><div class="st" id="st1">Menunggu pemain…</div></div>
-      <div class="qc" id="q2"><div class="qh rb" style="background:var(--p2)">PEMAIN 2</div><img id="qr2" alt="QR Pemain 2"><div class="st" id="st2">Menunggu pemain…</div></div>
+  <div class="mtop"><b>Smash Segar!</b><span>Kode <em id="codeTop">····</em></span><button type="button" id="fsTop">⛶ Layar penuh</button></div>
+  <div class="mside">
+    <h1 class="logo rb">Smash<br><em>Segar!</em></h1>
+    <div class="mwave"></div>
+    <p class="mlead">Tenis 3D untuk dua pemain. Pindai QR di pojok kiri bawah dengan HP, lalu pegang HP seperti raket.</p>
+    <div class="pchips"><span class="pchip" id="q1"><i>P1</i><b id="st1">Menunggu pemain…</b></span><span class="pchip" id="q2"><i class="c2">P2</i><b id="st2">Menunggu pemain…</b></span></div>
+    <button class="mbig" type="button" id="goCpu"><b class="rb">MAIN</b><span>Lawan komputer · tekan 1</span></button>
+    <div class="mgrid">
+      <button class="mt" type="button" id="go2p"><b>DUA PEMAIN</b><span>Layar terbagi · tekan 2</span></button>
+      <button class="mt" type="button" id="thBtn"><b>LAPANGAN</b><span id="thName">Stadion</span><span> · ganti (T)</span></button>
+      <button class="mt" type="button" id="howBtn"><b>CARA MAIN</b><span>Kontrol &amp; skill</span></button>
+      <button class="mt" type="button" id="fsBtn"><b>LAYAR PENUH</b><span>Tekan F</span></button>
     </div>
-    <p class="codeline">Kamera susah memindai? Buka <b id="joinhost">…</b> dan ketik kode <b class="rb" id="code">····</b></p>
-    <div class="themes" role="group" aria-label="Pilih lapangan">Lapangan: <button class="th" type="button" data-th="stadium">🏟️ Stadion</button><button class="th" type="button" data-th="beach">🏖️ Pantai</button><button class="th" type="button" data-th="city">🏙️ Tengah Kota</button></div>
     <p id="lobbymsg">Pemain 1 bisa lawan komputer, atau tunggu Pemain 2 untuk duel.</p>
-    <div class="nophone">Tanpa HP:
-      <button class="btn" id="goCpu">1 · Lawan Komputer (keyboard)</button>
-      <button class="btn" id="go2p">2 · Dua Pemain (keyboard)</button>
-    </div>
+  </div>
+  <div class="mqr">
+    <div class="qb" style="background:var(--p1)"><img id="qr1" alt="QR Pemain 1">P1</div>
+    <div class="qb" style="background:var(--p2)"><img id="qr2" alt="QR Pemain 2">P2</div>
+    <div class="qtxt"><b>Scan untuk main</b><br>Kamera susah memindai? Buka <b id="joinhost">…</b> lalu ketik kode<br><b class="rb" id="code">····</b></div>
+  </div>
+  <div id="how" class="hide">
+    <h2 class="rb">Cara main</h2>
     <p class="note" style="text-align:center"><b>Skill:</b> 3 pukulan berhasil mengisi meter Power Shot, lalu pukulan berikutnya jadi bola jeruk super cepat. Tiap pemain punya <b>botol bonus</b> sendiri di luar garis lapangan, di sisinya masing-masing. Jalan ke botol itu kapan saja untuk mengambil skillnya: <b>Raket Jumbo</b>, <b>Sepatu Kilat</b>, atau <b>Power Penuh</b>. Setiap poin, posisi dan skill botol diacak lagi.</p>
     <p class="note" style="text-align:center">Keyboard selalu aktif sebagai cadangan. P1: <b>WASD</b> + <b>Spasi</b> · P2: <b>panah</b> + <b>Enter</b> · <b>F</b> layar penuh · <b>Esc</b> kembali ke lobi</p>
+    <button class="btn" type="button" id="howClose" style="justify-self:start;background:var(--ink);color:#fff">Tutup</button>
   </div>
 </div>
 <div id="net" class="hide">Menyambung ulang ke server…</div>
@@ -363,6 +415,7 @@ function setTheme(k){if(!THEMES[k])k='stadium';theme=k;const th=THEMES[k];
   scene.fog.color.setHex(th.fog);ground.material.color.setHex(th.ground);apron.material.color.setHex(th.apron);lineMat.color.setHex(th.line);
   hemi.color.setHex(th.hemi[0]);hemi.groundColor.setHex(th.hemi[1]);sun.color.setHex(th.sun);sunDisc.material.color.setHex(th.disc);
   court.material.map=thTex[k]||(thTex[k]=th.court());court.material.needsUpdate=true;
+  const tn=document.getElementById('thName');if(tn)tn.textContent=th.name;
   try{localStorage.setItem('ssTheme',k)}catch(e){}
   document.querySelectorAll('[data-th]').forEach(b=>{b.classList.toggle('on',b.dataset.th===k);b.setAttribute('aria-pressed',b.dataset.th===k)})}
 function cycleTheme(){setTheme(THEME_KEYS[(THEME_KEYS.indexOf(theme)+1)%THEME_KEYS.length])}
@@ -712,6 +765,7 @@ addEventListener('resize',resize);
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;
   if(e.code==='KeyF'){toggleFs();return}
   if(mode==='demo'&&e.code==='KeyT'){cycleTheme();return}
+  if(e.code==='Escape'&&mode==='demo'){$('how').classList.add('hide');return}
   if(e.code==='Escape'&&mode!=='demo'){toLobby();return}
   if(mode==='demo'&&e.code==='Digit1'){initAudio();startMode('cpu');return}
   if(mode==='demo'&&e.code==='Digit2'){initAudio();startMode('2p');return}
@@ -726,7 +780,7 @@ function chargeStart(k){chg[k]=performance.now()}
 function chargeRelease(k,p){if(!chg[k])return;const h=(performance.now()-chg[k])/1000;chg[k]=0;if(mode==='demo'||state==='over')return;swing(p,holdStr(h),'top')}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);
+$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('thBtn').onclick=()=>cycleTheme();$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsBtn').onclick=$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);
 const touchV={x:0,z:0};
 {const st=$('stick'),kn=$('knob');let id=null,cx=0,cy=0;
   st.addEventListener('pointerdown',e=>{id=e.pointerId;const r=st.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;st.setPointerCapture(id);mv(e)});
@@ -759,6 +813,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000
   clouds.forEach(c=>{c.a+=c.sp*dt;c.g.position.x=Math.cos(c.a)*c.d;c.g.position.z=Math.sin(c.a)*c.d;c.g.lookAt(0,c.g.position.y,0)});
   updConfetti(dt);hype=Math.max(0,hype-dt*0.8);updateCrowd(T);updTheme(dt);shake=Math.max(0,shake-dt);
   updBubbles();renderer.shadowMap.needsUpdate=true;
+  if(mode==='demo'&&W>820&&W/H>1.2)camA.setViewOffset(W,H,-W*0.17,0,W,H);else if(camA.view&&camA.view.enabled)camA.clearViewOffset();
   if(mode==='demo'){orbit+=dt*0.07;camA.position.set(Math.sin(orbit)*27,11+Math.sin(orbit*0.7)*2,Math.cos(orbit)*27);camA.lookAt(0,0.5,0);
     renderer.setScissorTest(false);renderer.setViewport(0,0,W,H);renderer.render(scene,camA)}
   else if(cine&&cine.type==='fin'&&cine.split){const Wl=Math.round(W*0.58);renderer.setScissorTest(true);renderer.setViewport(0,0,Wl,H);renderer.setScissor(0,0,Wl,H);renderer.render(scene,camA);renderer.setViewport(Wl,0,W-Wl,H);renderer.setScissor(Wl,0,W-Wl,H);renderer.render(scene,camB);renderer.setScissorTest(false)}
@@ -793,7 +848,7 @@ function connect(){ws=new (window.SSWebSocket||WebSocket)((location.protocol==='
     if(m.t==='swing'){const p=players[m.slot-1];if(mode!=='demo'&&p.ctrl!=='cpu'&&(state!=='over'||cine))swing(p,m.s,m.k,m.d)}}}
 const PLAY_BASE=window.SS_P2P?new URL('play.html',location.href).href:location.origin+'/play';
 function joinURL(slot){return PLAY_BASE+'?r='+code+'&p='+slot}
-function renderCodes(){$('code').textContent=code;$('joinhost').textContent=PLAY_BASE.replace(/^https?:\/\//,'');
+function renderCodes(){$('code').textContent=code;$('codeTop').textContent=code;$('joinhost').textContent=PLAY_BASE.replace(/^https?:\/\//,'');
   if(window.SS_P2P){$('qr1').src=ssQR(joinURL(1),'#0a7cff');$('qr2').src=ssQR(joinURL(2),'#ff5a1f');return}
   $('qr1').src='/qr.svg?c=0a7cff&text='+encodeURIComponent(joinURL(1));$('qr2').src='/qr.svg?c=ff5a1f&text='+encodeURIComponent(joinURL(2))}
 function onPlayers(){for(const s of[1,2]){const p=phones[s];$('q'+s).classList.toggle('on',!!p);
