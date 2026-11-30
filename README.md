@@ -6,7 +6,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 ## Tampilan
 
-**Lobi:** logo besar dan menu di sisi kiri (MAIN, Dua Pemain, Lapangan, Cara Main, Layar Penuh), status Pemain 1 dan 2, serta QR untuk HP yang kecil di pojok kiri bawah. Pertandingan demo 3D tetap terlihat jelas di sisi kanan.
+**Lobi:** logo besar dan menu di sisi kiri (MAIN, Dua Pemain, Cara Main), pilihan lapangan berupa tiga gambar mini (Stadion, Pantai, Tengah Kota) yang tinggal diklik, status Pemain 1 dan 2, serta QR untuk HP yang kecil di pojok kiri bawah. Pertandingan demo 3D tetap terlihat jelas di sisi kanan.
 
 ![Lobi](docs/lobi.png)
 
@@ -25,7 +25,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 - Gaya olahraga ala konsol: kamera dari belakang pemain, lapangan lebar, karakter kecil.
 - Pemain adalah maskot tetes air yang memegang raket: **P1 biru**, **P2 oranye**, **Komputer hijau**.
 - Gaya visual cerah dengan garis tepi tebal, kilau, dan gelembung.
-- Tiga pilihan lapangan di lobi (tombol **Lapangan**, atau tekan **T**):
+- Tiga pilihan lapangan di lobi, dipilih lewat gambar mini tiap lapangan (atau tekan **T**):
   - **Stadion:** tribun penonton tetes air yang bersorak, atap, pepohonan.
   - **Pantai:** lapangan pasir bergaris biru, laut dengan ombak dan perahu layar, pohon kelapa, payung pantai, menara penjaga pantai, tribun kayu.
   - **Tengah Kota:** lapangan merah dengan pagar kawat, gedung-gedung warna-warni, lampu jalan, billboard, mobil yang lalu lalang, tribun besi.
