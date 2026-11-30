@@ -1,0 +1,17 @@
+{
+  "name": "smash-segar",
+  "version": "1.0.0",
+  "description": "Game tenis 3D event 2 pemain: layar besar + HP sebagai kontroler (analog + ayun dari sensor), fallback keyboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

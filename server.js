@@ -1,0 +1,141 @@
+// Smash Segar! — server: static files + QR + WebSocket rooms (1 big screen, 2 phone controllers)
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
+const QRCode = require('qrcode');
+
+const PORT = process.env.PORT || 3000;
+const PUB = path.join(__dirname, 'public');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/qr.svg') {
+    const text = url.searchParams.get('text') || '';
+    if (text.length > 300) { res.writeHead(400); return res.end(); }
+    const c = (url.searchParams.get('c') || '12233a').replace(/[^0-9a-f]/gi, '').slice(0, 6);
+    const svg = await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#' + c, light: '#ffffff' } });
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+    return res.end(svg);
+  }
+  if (url.pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  let p = url.pathname;
+  if (p === '/') p = '/host.html';
+  if (p === '/play' || p === '/main') p = '/play.html';
+  const file = path.normalize(path.join(PUB, p));
+  if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Tidak ditemukan'); }
+    const long = p.startsWith('/vendor/');
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': long ? 'public, max-age=86400' : 'no-cache' });
+    res.end(data);
+  });
+});
+
+// ---- rooms ----
+const rooms = new Map(); // code -> { host, players: {1:{ws,token,name}|null, 2:...} }
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+function newCode() {
+  let c;
+  do { c = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join(''); } while (rooms.has(c));
+  return c;
+}
+const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
+const token = () => Math.random().toString(36).slice(2, 12);
+const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
+
+function playersInfo(room) {
+  const out = {};
+  for (const s of [1, 2]) {
+    const p = room.players[s];
+    out[s] = p ? { name: p.name, online: !!(p.ws && p.ws.readyState === 1) } : null;
+  }
+  return out;
+}
+function pushPlayers(room) { send(room.host, { t: 'players', players: playersInfo(room) }); }
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('message', (raw) => {
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+
+    // ---------- big screen ----------
+    if (m.t === 'host') {
+      let code = typeof m.code === 'string' && /^[A-Z]{4}$/.test(m.code) ? m.code : null;
+      let room = code && rooms.get(code);
+      if (room) { if (room.host && room.host !== ws) try { room.host.close(); } catch {} room.host = ws; }
+      else { code = newCode(); room = { host: ws, players: { 1: null, 2: null } }; rooms.set(code, room); }
+      ws.role = 'host'; ws.code = code;
+      send(ws, { t: 'room', code });
+      pushPlayers(room);
+      return;
+    }
+    if (ws.role === 'host') {
+      const room = rooms.get(ws.code); if (!room) return;
+      if (m.t === 'toPlayer') { const p = room.players[m.slot]; if (p) send(p.ws, m.msg); }
+      if (m.t === 'toAll') { for (const s of [1, 2]) if (room.players[s]) send(room.players[s].ws, m.msg); }
+      if (m.t === 'kick') {
+        for (const s of (m.slots || [1, 2])) { const p = room.players[s]; if (p) { send(p.ws, { t: 'kicked' }); room.players[s] = null; } }
+        pushPlayers(room);
+      }
+      return;
+    }
+
+    // ---------- phone ----------
+    if (m.t === 'join') {
+      const code = String(m.code || '').toUpperCase().trim();
+      const room = rooms.get(code);
+      if (!room) return send(ws, { t: 'error', reason: 'room', text: 'Kode ruang tidak ditemukan. Cek lagi kode di layar besar.' });
+      let slot = null;
+      for (const s of [1, 2]) if (room.players[s] && m.token && room.players[s].token === m.token) slot = s;
+      if (!slot) {
+        const want = Number(m.slot);
+        if ((want === 1 || want === 2) && !room.players[want]) slot = want;
+        else if (!room.players[1]) slot = 1; else if (!room.players[2]) slot = 2;
+      }
+      if (!slot) return send(ws, { t: 'error', reason: 'full', text: 'Dua pemain sudah bermain. Tunggu giliran berikutnya ya!' });
+      const prev = room.players[slot];
+      if (prev && prev.ws && prev.ws !== ws) try { prev.ws.close(); } catch {}
+      const name = String(m.name || prev?.name || ('Pemain ' + slot)).slice(0, 14);
+      const tk = prev?.token || token();
+      room.players[slot] = { ws, token: tk, name };
+      ws.role = 'player'; ws.code = code; ws.slot = slot;
+      send(ws, { t: 'joined', slot, token: tk, name, code });
+      send(room.host, { t: 'joined', slot });
+      pushPlayers(room);
+      return;
+    }
+    if (ws.role === 'player') {
+      const room = rooms.get(ws.code); if (!room || room.players[ws.slot]?.ws !== ws) return;
+      const slot = ws.slot;
+      if (m.t === 'ping') return send(ws, { t: 'pong', ts: m.ts });
+      if (m.t === 'in') return send(room.host, { t: 'in', slot, x: num(m.x, -1, 1), z: num(m.z, -1, 1) });
+      if (m.t === 'swing') return send(room.host, { t: 'swing', slot, s: num(m.s, 0.3, 2), k: m.k === 'slice' ? 'slice' : 'top' });
+      if (m.t === 'ready') return send(room.host, { t: 'ready', slot, sensor: !!m.sensor });
+      if (m.t === 'cpu') return send(room.host, { t: 'cpu', slot });
+      if (m.t === 'leave') { room.players[slot] = null; pushPlayers(room); }
+    }
+  });
+  ws.on('close', () => {
+    const room = ws.code && rooms.get(ws.code);
+    if (!room) return;
+    if (ws.role === 'player' && room.players[ws.slot]?.ws === ws) { send(room.host, { t: 'in', slot: ws.slot, x: 0, z: 0 }); pushPlayers(room); }
+  });
+});
+
+// heartbeat + cleanup of rooms whose screen is gone for 30 min
+setInterval(() => {
+  wss.clients.forEach((ws) => { if (!ws.isAlive) return ws.terminate(); ws.isAlive = false; try { ws.ping(); } catch {} });
+  const now = Date.now();
+  for (const [code, room] of rooms) {
+    const hostUp = room.host && room.host.readyState === 1;
+    if (hostUp) room.lastSeen = now; else if (now - (room.lastSeen || now) > 30 * 60e3) rooms.delete(code);
+    else room.lastSeen = room.lastSeen || now;
+  }
+}, 15000);
+
+server.listen(PORT, () => console.log(`Smash Segar! jalan di http://localhost:${PORT}`));
