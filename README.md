@@ -87,6 +87,9 @@ Setiap pemain punya botol bonus sendiri yang diletakkan di luar garis lapangan, 
 - Lapangan Pantai: **"Tropic Dash"** oleh BonfireLightMusic (Pixabay, ID 357222).
 - Lapangan Stadion dan Tengah Kota untuk sementara memakai dua lagu di atas, sampai lagu khususnya ditambahkan.
 - Musik berpindah halus (crossfade) antara lobi, tiap lapangan, dan podium. Tombol **🔊 Musik** di kanan atas untuk menyalakan atau mematikan musik.
+- Cutscene jurus pamungkas punya jingle retro sendiri dalam tiga bagian: suara mengisi tenaga saat close-up, ledakan saat panel komik, dan fanfare saat "GAME …!". Musik latar otomatis mengecil selama cutscene.
 - Efek suara: file di folder efek suara dipakai kalau ada (pukulan, pantulan, poin, panggilan OUT/NET, power shot, dash, kemenangan); kalau belum ada, game memakai bunyi bawaan.
+
+Pembacaan sensor HP terinspirasi dari pendekatan proyek open-source [PhoneGyro](https://github.com/MrHoustonOff/PhoneGyro) dan [gyro-aim](https://github.com/maximgladkov/gyro-aim) (keduanya lisensi MIT): arah ayunan dibaca relatif terhadap gravitasi sehingga cara memegang HP tidak terlalu berpengaruh, label sumbu gyro di iPhone dikoreksi otomatis, dan bias gyro dipelajari saat HP diam.
 
 Semua musik dari Pixabay memakai Pixabay Content License (boleh dipakai gratis, termasuk komersial, tanpa wajib mencantumkan kredit; kredit tetap dicantumkan di sini).

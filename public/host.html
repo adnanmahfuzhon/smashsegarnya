@@ -621,9 +621,21 @@ function musicTick(dt){if(!ac)return;const want=musOn?musPick(cine&&cine.type===
   if(want!==musKey){musKey=want;if(want){const a=music[want];if(a.paused){if(want==='win')a.currentTime=0;a.play().catch(()=>{})}}}
   for(const k in music){const a=music[k];if(!a)continue;const tgt=k===musKey?(cine&&cine.type==='fin'?0.25:0.5):0;a._v+=(tgt-a._v)*Math.min(1,dt*2.5);if(Math.abs(a._v-tgt)<0.005)a._v=tgt;a.volume=clamp(a._v,0,1);if(tgt===0&&a._v===0&&!a.paused)a.pause()}}
 function setMusic(on){musOn=on;try{localStorage.setItem('ssMusic',on?'1':'0')}catch(e){}const b=document.getElementById('musBtn');if(b)b.textContent=on?'🔊 Musik':'🔇 Musik'}
-const SFX_FILES=['hit','power','bounce','call','pop','dash','point','win'],sfxBuf={};let sfxLoaded=false;
+const SFX_FILES=['hit','power','bounce','call','pop','dash','point','win','fin1','fin2','fin3'],sfxBuf={};let sfxLoaded=false;
 function loadSfx(){if(sfxLoaded||!ac)return;sfxLoaded=true;SFX_FILES.forEach(n=>fetch('audio/sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac.decodeAudioData(b)).then(d=>{if(d)sfxBuf[n]=d}).catch(()=>{}))}
 function sfxFile(type){const b=sfxBuf[type];if(!b)return false;const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=type==='bounce'?0.5:0.8;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start();return true}
+
+/* retro jingle for the finisher cutscene: charge-up, impact, fanfare (audio/sfx/fin1..3.mp3 override) */
+let noiseBuf=null;
+function tone(type,f0,f1,t,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur*0.9);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+0.05)}
+function noiseHit(t,dur,vol,freq){if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(120,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(f);f.connect(g);g.connect(ac.destination);s.start(t);s.stop(t+dur+0.05)}
+function finSfx(ph){if(!ac)return;if(sfxFile('fin'+ph))return;const t=ac.currentTime+0.01;
+  if(ph===1){tone('sawtooth',160,1500,t,0.85,0.09);tone('square',80,640,t,0.85,0.05);[523,659,784,1047,1319,1568].forEach((f,i)=>tone('square',f,f,t+0.45+i*0.055,0.11,0.07))}
+  else if(ph===2){noiseHit(t,0.7,0.6,2400);tone('square',260,45,t,0.5,0.22);tone('triangle',120,35,t,0.75,0.35);tone('square',1568,392,t+0.02,0.25,0.05)}
+  else{[[523,659,784],[587,740,880],[659,831,988,1319]].forEach((ch,k)=>ch.forEach(f=>tone('square',f,f,t+k*0.17,k===2?0.8:0.15,0.05)));tone('triangle',131,131,t+0.34,0.8,0.2);noiseHit(t+0.34,0.35,0.12,6000)}}
 
 /* ---------- game state ---------- */
 const players=[0,1].map(i=>({i,side:i?-1:1,pos:new THREE.Vector3(0,0,i?-10.5:10.5),vel:new THREE.Vector3(),ctrl:'cpu',swingT:-1,swingDir:1,hitThis:false,combo:0,miss:false,aiT:0,target:new THREE.Vector3(),score:0,m:null}));
@@ -986,18 +998,18 @@ function startFin(){const wi=pendingFin-1;pendingFin=0;const w=players[wi],l=pla
   const f=$('fin');f.style.setProperty('--fc',col);f.className='';void f.offsetWidth;f.className='on a';
   $('fcapN').textContent=pName(wi);$('fmove').textContent=finPick(FIN_MOVES);$('fboomT').textContent=finPick(FIN_SFX);$('fsad').textContent=finPick(FIN_SAD);$('fgame').textContent='GAME '+pName(wi)+'!';
   aura.material.color.set(col);aura.material.opacity=0;aura.visible=true;players.forEach(p=>{p.vel.set(0,0,0);p.dashT=0;p.swingT=-1});
-  sfx('power');shake=0.2;if(typeof buzz==='function')buzz(w,[60,40,60,40,220])}
+  finSfx(1);shake=0.2;if(typeof buzz==='function')buzz(w,[60,40,60,40,220])}
 function updFin(dt){const c=cine,t=c.t,w=c.w,l=c.l,f=$('fin');
   aura.position.copy(w.pos);aura.rotation.y+=dt*3.2;const pul=1+Math.sin(t*14)*0.07;aura.scale.set(pul,1+Math.sin(t*9)*0.1,pul);aura.material.opacity=Math.min(1,t*3)*0.9;
   c.em-=dt;if(c.em<=0){c.em=0.08;burst(new THREE.Vector3(w.pos.x+rnd(-0.7,0.7),rnd(0.2,1.8),w.pos.z+rnd(-0.7,0.7)),[c.col,0xffffff,0xffe14d],4,2.6)}
   players.forEach(p=>{if(p.swingT>=0){p.swingT+=dt*0.55;if(p.swingT>0.45)p.swingT=-1}});
   if(t<1.7){if(t>0.45&&c.ph<1){c.ph=1;w.swingT=0;sfx('hit');f.classList.add('a2')}
     const k=Math.min(t/1.5,1),e=1-Math.pow(1-k,3);finCam(camA,w,lerp(4.4,1.9,e),lerp(1.1,0.3,e)*c.ang,lerp(0.45,0.7,e))}
-  else if(t<3.25){if(c.ph<2){c.ph=2;c.split=true;l.sad=true;f.className='on b';sfx('pop');shake=0.4;burst(l.pos.clone().setY(1),[0x9fdcff,0xffffff,0x0a7cff],30,6);w.swingT=0}
+  else if(t<3.25){if(c.ph<2){c.ph=2;c.split=true;l.sad=true;f.className='on b';finSfx(2);shake=0.4;burst(l.pos.clone().setY(1),[0x9fdcff,0xffffff,0x0a7cff],30,6);w.swingT=0}
     const k=(t-1.7)/1.55,Wl=Math.round(W*0.58);
     finCam(camA,w,lerp(2.3,1.6,k),(0.35+k*0.35)*c.ang,0.7);finCam(camB,l,lerp(1.8,2.4,k),-0.35*c.ang,0.95);
     camA.fov=camB.fov=42;camA.aspect=Wl/H;camB.aspect=(W-Wl)/H;camA.updateProjectionMatrix();camB.updateProjectionMatrix()}
-  else{if(c.ph<3){c.ph=3;c.split=false;f.className='on c';sfx('point');hype=1;shake=0.3;
+  else{if(c.ph<3){c.ph=3;c.split=false;f.className='on c';finSfx(3);hype=1;shake=0.3;
       for(let i=0;i<3;i++)setTimeout(()=>{if(cine===c)burst(l.pos.clone().setY(0.8),[0x3aa7e8,0xffffff,0x9fdcff],30,7)},i*140)}
     const k=Math.min((t-3.25)/1,1),e=1-Math.pow(1-k,3),mx=(w.pos.x+l.pos.x)/2,mz=(w.pos.z+l.pos.z)/2;
     camA.position.set(w.pos.x+lerp(1.2,2.6,e)*c.ang,lerp(1.3,3.4,e),w.pos.z+w.side*lerp(2.2,5.5,e));camA.lookAt(lerp(w.pos.x,mx,e),lerp(1,0.6,e),lerp(w.pos.z,l.pos.z,0.25+e*0.5))}
