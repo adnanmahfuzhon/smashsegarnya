@@ -714,7 +714,7 @@ function updPodium(dt){const c=cine,t=c.t,w=players[overWin],l=players[1-overWin
     else if(n%3===1){popper(new THREE.Vector3(rnd(-1,0),10,PODZ),new THREE.Vector3(0,-0.2,0.15),130,2.2,6)}
     else{for(const s of[-1,1])popper(new THREE.Vector3(s*rnd(4,7),6.5,PODZ-6),new THREE.Vector3(-s*0.5,0.9,0.7),70,9)}
     c.next=t+(n<3?0.7:2.1)}}
-function updConfetti(dt){let any=false;for(let i=0;i<NC;i++){const q=conf[i];if(q.life<=0)continue;any=true;q.life-=dt;
+function updConfetti(dt){let any=false;for(let i=0;i<NC;i++){const q=conf[i];if(q.life<=0){if(q.shown){q.shown=false;any=true;dummy.scale.setScalar(0.0001);dummy.position.set(0,-50,0);dummy.updateMatrix();confMesh.setMatrixAt(i,dummy.matrix)}continue}any=true;q.shown=true;q.life-=dt;
     q.v.y-=5.5*dt;q.v.multiplyScalar(1-Math.min(dt*2.2,0.5));if(q.v.y<-1.4)q.v.y=-1.4;q.p.addScaledVector(q.v,dt);q.p.x+=Math.sin(T*3+q.ph)*dt*0.6;
     if(q.p.y<0.03){q.p.y=0.03;q.v.set(0,0,0)}q.r.x+=q.w.x*dt;q.r.y+=q.w.y*dt;q.r.z+=q.w.z*dt;
     dummy.position.copy(q.p);dummy.rotation.copy(q.r);dummy.scale.setScalar(q.life>0?Math.min(1,q.life*2):0.0001);dummy.updateMatrix();confMesh.setMatrixAt(i,dummy.matrix)}
