@@ -25,7 +25,11 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 - Gaya olahraga ala konsol: kamera dari belakang pemain, lapangan lebar, karakter kecil.
 - Pemain adalah maskot tetes air yang memegang raket: **P1 biru**, **P2 oranye**, **Komputer hijau**.
 - Gaya visual cerah dengan garis tepi tebal, kilau, dan gelembung.
-- Stadion berisi penonton tetes air yang bersorak, papan iklan "SMASH SEGAR", layar besar, botol raksasa, dan buah.
+- Tiga pilihan lapangan di lobi (tombol **Lapangan**, atau tekan **T**):
+  - **Stadion:** tribun penonton tetes air yang bersorak, atap, pepohonan.
+  - **Pantai:** lapangan pasir bergaris biru, laut dengan ombak dan perahu layar, pohon kelapa, payung pantai, menara penjaga pantai, tribun kayu.
+  - **Tengah Kota:** lapangan merah dengan pagar kawat, gedung-gedung warna-warni, lampu jalan, billboard, mobil yang lalu lalang, tribun besi.
+- Di semua lapangan ada papan iklan "SMASH SEGAR", layar besar, botol raksasa, dan buah. Pilihan lapangan diingat untuk pertandingan berikutnya.
 
 ## Mode main
 
@@ -45,7 +49,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 - **HP (utama):** pindai QR di layar, lalu pilih cara main:
   - **Kontroler:** analog 4 arah untuk lari dan tombol AYUN untuk memukul. Botol bonus diambil dengan jalan ke botolnya.
-  - **Sensor:** karakter lari sendiri mengejar bola, pemain cukup mengayun HP seperti raket. Arah bola mengikuti arah ayunan: ayun dari kiri ke kanan bola ke kanan, dari kanan ke kiri bola ke kiri (dikalibrasi sekali di awal: 3 ayunan biasa, 2 ke kanan, 2 ke kiri). Putar pergelangan untuk topspin atau backspin, ayun dari bawah ke atas untuk lob. Satu tombol besar **SKILL** langsung mengambil skill dari botol bonus.
+  - **Sensor:** karakter lari sendiri mengejar bola, pemain cukup mengayun HP seperti raket. Arah bola mengikuti arah ayunan: ayun dari kiri ke kanan bola ke kanan, dari kanan ke kiri bola ke kiri (dikalibrasi sekali di awal: 3 ayunan biasa, lalu masing-masing 4 kali kiri ke kanan, kanan ke kiri, bawah ke atas, dan atas ke bawah; arah yang masih mirip arah lain diminta diulang). Ayun dari bawah ke atas untuk **lob**, dari atas ke bawah untuk **smash** (bola tajam dan cepat, makin kencang kalau bola dipukul dari tinggi). Putar pergelangan untuk topspin atau backspin. Satu tombol besar **SKILL** langsung mengambil skill dari botol bonus.
   - HP bergetar saat raket kena bola.
 - **Dash guling:** kalau bola jauh, tekan arah ke tempat bola jatuh dan maskot langsung berguling cepat sekitar 2 langkah. Setelah itu ada jeda sebentar sebelum bisa dash lagi, jadi tidak bisa dash terus dari ujung ke ujung.
 - **Keyboard (cadangan):** P1 memakai WASD + Spasi, P2 memakai panah + Enter.

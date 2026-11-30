@@ -112,7 +112,7 @@ body:not(.motion) #skillBtn{display:none}
 <div id="calib" class="screen center" hidden>
   <div class="card panel">
     <span class="who rb" id="who2">PEMAIN 1</span>
-    <h2 style="margin:0" id="calT">Kalibrasi 1/3</h2>
+    <h2 style="margin:0" id="calT">Kalibrasi 1/5</h2>
     <div class="calArrow rb" id="calA"></div>
     <p class="muted" id="calP">Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.</p>
     <div class="dots" id="calDots"><i></i><i></i><i></i></div>
@@ -267,7 +267,7 @@ function doSwing(s, k, d) {
   const m = { t: 'swing', s: +s.toFixed(2), k }; if (typeof d === 'number') m.d = +d.toFixed(2);
   sendWS(m); vib(25);
   const st = $('cst'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
-  if (typeof d === 'number') { $('swFb').textContent = d > 0.25 ? 'Ayunan ke kanan ⟶' : d < -0.25 ? '⟵ Ayunan ke kiri' : 'Ayunan lurus ↑'; clearTimeout(doSwing.to); doSwing.to = setTimeout(() => $('swFb').textContent = '', 1200); }
+  if (typeof d === 'number') { $('swFb').textContent = k === 'lob' ? 'Lob ↑' : k === 'smash' ? 'Smash ↓' : d > 0.25 ? 'Ayunan ke kanan ⟶' : d < -0.25 ? '⟵ Ayunan ke kiri' : 'Ayunan lurus'; clearTimeout(doSwing.to); doSwing.to = setTimeout(() => $('swFb').textContent = '', 1200); }
 }
 /* hold AYUN to charge: quick tap = soft shot, long hold = hard shot */
 let chg0 = 0;
@@ -277,13 +277,15 @@ $('skillBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if ($
 $('cpuBtn').onclick = () => { sendWS({ t: 'cpu' }); $('cpuBtn').hidden = true; $('lobbyTxt').textContent = 'Mulai lawan komputer!'; };
 
 /* motion: rotation speed (deg/s) and acceleration (m/s²), thresholds set by calibration.
-   Swing direction: during calibration the player swings left→right and right→left twice each;
-   each swing becomes a feature vector (summed rotation + summed linear acceleration around the
-   swing), and new swings are scored against the two calibrated directions. */
+   Swing direction: during calibration the player swings left→right, right→left, low→high and
+   high→low several times each; each swing becomes a feature vector (summed rotation + summed
+   linear acceleration around the swing). New swings go to the nearest calibrated direction
+   (up = lob, down = smash) and left/right is scored on the R–L axis. */
 let thR = 260, thA = 11, win = null, lastSw = 0, gotData = false, calib = null, dirCal = null;
 const samples = [];
 const lstore = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-try { dirCal = JSON.parse(lstore.get('ssDir') || 'null'); } catch { dirCal = null; }
+try { dirCal = JSON.parse(lstore.get('ssDir2') || 'null'); } catch { dirCal = null; }
+if (!dirCal || !dirCal.m) dirCal = null;
 function onMotion(e) {
   const r = e.rotationRate || {};
   const rot = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0);
@@ -314,24 +316,39 @@ function dirScore(f) {
   if (!dirCal) return null;
   const { c, d, dd } = dirCal; return Math.max(-1, Math.min(1, dot(f.map((x, i) => x - c[i]), d) / dd));
 }
-function buildDir(Rs, Ls) {
-  const mR = mean(Rs), mL = mean(Ls), d = mR.map((x, i) => x - mL[i]), c = mR.map((x, i) => (x + mL[i]) / 2), dd = dot(d, d) / 2;
-  if (dd < 0.05) return null;
-  const cal = { c, d, dd }, prev = dirCal; dirCal = cal;
-  const ok = Rs.every(f => dirScore(f) > 0) && Ls.every(f => dirScore(f) < 0);
-  dirCal = prev; return ok ? cal : null;
+const DIRS = ['R', 'L', 'U', 'D'];
+function classify(cal, f) {
+  let best = null, bd = 1e9;
+  for (const k of DIRS) { const v = cal.m[k], dist = f.reduce((s, x, i) => s + (x - v[i]) ** 2, 0); if (dist < bd) { bd = dist; best = k; } }
+  return best;
+}
+/* returns { cal } or { bad: 'R' | 'L' | 'U' | 'D' } naming the direction to swing again */
+function buildCal(S) {
+  const m = {}; for (const k of DIRS) m[k] = mean(S[k]);
+  const d = m.R.map((x, i) => x - m.L[i]), c = m.R.map((x, i) => (x + m.L[i]) / 2), dd = dot(d, d) / 2;
+  if (dd < 0.05) return { bad: 'L' };
+  const cal = { c, d, dd, m }, prev = dirCal; dirCal = cal;
+  let bad = null, worst = 1;
+  for (const k of DIRS) {
+    const ok = S[k].filter(f => classify(cal, f) === k && (k === 'R' ? dirScore(f) > 0 : k === 'L' ? dirScore(f) < 0 : true)).length / S[k].length;
+    if (ok < 0.67 && ok < worst) { worst = ok; bad = k; }
+  }
+  dirCal = prev; return bad ? { bad } : { cal };
 }
 const CAL_STEPS = [
-  { key: 'any', n: 3, t: 'Kalibrasi 1/3', p: 'Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.', a: '' },
-  { key: 'R', n: 2, t: 'Kalibrasi 2/3', p: 'Ayun dari KIRI ke KANAN, 2 kali. Bola nanti ikut ke kanan.', a: '⟶' },
-  { key: 'L', n: 2, t: 'Kalibrasi 3/3', p: 'Ayun dari KANAN ke KIRI, 2 kali. Bola nanti ikut ke kiri.', a: '⟵' },
+  { key: 'any', n: 3, t: 'Kalibrasi 1/5', p: 'Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.', a: '' },
+  { key: 'R', n: 4, t: 'Kalibrasi 2/5', p: 'Ayun dari KIRI ke KANAN, 4 kali. Bola nanti ikut ke kanan.', a: '⟶' },
+  { key: 'L', n: 4, t: 'Kalibrasi 3/5', p: 'Ayun dari KANAN ke KIRI, 4 kali. Bola nanti ikut ke kiri.', a: '⟵' },
+  { key: 'U', n: 4, t: 'Kalibrasi 4/5', p: 'Ayun dari BAWAH ke ATAS, 4 kali. Ini untuk pukulan lambung (lob).', a: '↑' },
+  { key: 'D', n: 4, t: 'Kalibrasi 5/5', p: 'Ayun dari ATAS ke BAWAH, 4 kali. Ini untuk smash, pukulan tajam dan cepat.', a: '↓' },
 ];
+const CAL_NAME = { R: 'kiri ke kanan', L: 'kanan ke kiri', U: 'bawah ke atas', D: 'atas ke bawah' };
 function calStep(i) {
   calib.step = i; calib.cur = []; const st = CAL_STEPS[i];
-  $('calT').textContent = st.t; $('calP').textContent = st.p; $('calA').textContent = st.a;
+  $('calT').textContent = calib.redo ? 'Ulangi: ' + CAL_NAME[st.key] : st.t; $('calP').textContent = st.p; $('calA').textContent = st.a;
   $('calDots').innerHTML = '<i></i>'.repeat(st.n);
 }
-function startCalib() { calib = { step: 0, cur: [], R: [], L: [] }; $('calErr').textContent = ''; calStep(0); show('calib'); }
+function startCalib() { calib = { step: 0, cur: [], S: {}, redo: false }; $('calErr').textContent = ''; calStep(0); show('calib'); }
 function endSwing(w) {
   if (calib) {
     const st = CAL_STEPS[calib.step]; calib.cur.push(w); vib(40);
@@ -342,20 +359,28 @@ function endSwing(w) {
       thR = Math.max(CFG.minRot, avgR * 0.45); thA = Math.max(CFG.minAcc, avgA * 0.45);
       store.set('ssCal', JSON.stringify({ thR, thA })); lstore.set('ssCal', JSON.stringify({ thR, thA }));
       setTimeout(() => calStep(1), 350);
-    } else if (st.key === 'R') { calib.R = calib.cur.map(c => c.f); setTimeout(() => calStep(2), 350); }
-    else {
-      calib.L = calib.cur.map(c => c.f);
-      const cal = buildDir(calib.R, calib.L);
-      if (!cal) { $('calErr').textContent = 'Arah kanan dan kiri belum beda jelas. Ulangi dengan ayunan lebih tegas.'; vib([80, 60, 80]); setTimeout(() => calStep(1), 900); return; }
-      dirCal = cal; lstore.set('ssDir', JSON.stringify(cal)); calib = null; setTimeout(finishSetup, 350);
+    } else {
+      calib.S[st.key] = calib.cur.map(c => c.f);
+      if (!calib.redo && calib.step + 1 < CAL_STEPS.length) { setTimeout(() => calStep(calib.step + 1), 350); return; }
+      const res = buildCal(calib.S);
+      if (res.bad) {
+        $('calErr').textContent = 'Ayunan ' + CAL_NAME[res.bad] + ' masih mirip arah lain. Ulangi arah itu dengan ayunan lebih tegas.'; vib([80, 60, 80]);
+        calib.redo = true; setTimeout(() => calStep(CAL_STEPS.findIndex(x => x.key === res.bad)), 1100); return;
+      }
+      $('calErr').textContent = ''; dirCal = res.cal; lstore.set('ssDir2', JSON.stringify(res.cal)); calib = null; setTimeout(finishSetup, 350);
     }
     return;
   }
   if (!ready || $('ctrl').hidden) return;
   let k = w.ga >= 0 ? 'top' : 'slice'; if (CFG.flipSpin) k = k === 'top' ? 'slice' : 'top';
-  const up = CFG.flipLob ? w.beta < 0 : w.beta > 0;
-  if (mode === 'motion' && up && Math.abs(w.beta) > CFG.lobRatio * Math.max(Math.abs(w.ga), Math.abs(w.al))) k = 'lob';
-  const d = mode === 'motion' && w.f ? dirScore(w.f) : null;
+  let d = null;
+  if (mode === 'motion' && dirCal && w.f) {
+    const cls = classify(dirCal, w.f); d = dirScore(w.f);
+    if (cls === 'U') { k = 'lob'; d *= 0.5; } else if (cls === 'D') { k = 'smash'; d *= 0.5; }
+  } else if (mode === 'motion') {
+    const up = CFG.flipLob ? w.beta < 0 : w.beta > 0;
+    if (up && Math.abs(w.beta) > CFG.lobRatio * Math.max(Math.abs(w.ga), Math.abs(w.al))) k = 'lob';
+  }
   doSwing(Math.max(0.45, Math.min(1.9, w.peak / 2.2)), k, d);
 }
 $('sensBtn').onclick = async () => {
@@ -377,7 +402,7 @@ $('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; finishSetup(); };
 $('skipCal').onclick = () => { let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion');
-  $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = bola ke kiri' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin · ayun ke atas = lob' : 'Analog untuk lari · tahan AYUN lalu lepas untuk memukul: tahan sebentar = pelan, tahan lama = kencang';
+  $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = ke kiri, bawah→atas = lob, atas→bawah = smash' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin' : 'Analog untuk lari · tahan AYUN lalu lepas untuk memukul: tahan sebentar = pelan, tahan lama = kencang';
   sendWS({ t: 'ready', sensor: sensorOn, mode }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
 }
 addEventListener('contextmenu', e => e.preventDefault());

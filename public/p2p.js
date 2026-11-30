@@ -87,7 +87,7 @@
         if (!slot || !R.players[slot] || R.players[slot].conn !== conn) return;
         if (m.t === 'ping') return send({ t: 'pong', ts: m.ts });
         if (m.t === 'in') return this._emit({ t: 'in', slot, x: num(m.x, -1, 1), z: num(m.z, -1, 1) });
-        if (m.t === 'swing') return this._emit({ t: 'swing', slot, s: num(m.s, 0.3, 2), k: m.k === 'slice' || m.k === 'lob' ? m.k : 'top', d: m.d == null ? undefined : num(m.d, -1, 1) });
+        if (m.t === 'swing') return this._emit({ t: 'swing', slot, s: num(m.s, 0.3, 2), k: m.k === 'slice' || m.k === 'lob' || m.k === 'smash' ? m.k : 'top', d: m.d == null ? undefined : num(m.d, -1, 1) });
         if (m.t === 'ready') return this._emit({ t: 'ready', slot, sensor: !!m.sensor, mode: m.mode === 'motion' ? 'motion' : 'pad' });
         if (m.t === 'skill') return this._emit({ t: 'skill', slot });
         if (m.t === 'cpu') return this._emit({ t: 'cpu', slot });
