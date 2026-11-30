@@ -35,6 +35,12 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 | 2 Pemain | Layar dibagi atas (P1) dan bawah (P2), masing-masing dari belakang karakternya |
 | Demo | Pertandingan komputer lawan komputer di belakang lobi |
 
+## Animasi pertandingan
+
+- **Intro babak:** kamera zoom ke tiap maskot, nama pemain muncul dari samping, lalu tulisan besar "VS" di tengah.
+- **Replay:** setiap poin masuk, momen terakhirnya diputar ulang dalam gerak lambat dari kamera samping. Bisa dilewati dengan Spasi, Enter, atau ayun HP.
+- **Podium:** pemenang berdiri di podium nomor 1 sambil melompat, diiringi ledakan confetti dari party popper.
+
 ## Kontroler
 
 - **HP (utama):** pindai QR di layar. Analog 4 arah untuk maju, mundur, kiri, dan kanan. Raket diayun dengan menggerakkan HP. Ayunan keras menghasilkan bola cepat, dan arah ayunan menentukan topspin atau slice. HP bergetar saat bola dekat dan saat raket kena bola.
