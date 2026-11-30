@@ -221,6 +221,7 @@ function render(m) {
   [...$('pw').children].forEach((d, i) => d.classList.toggle('on', m.combo > i || m.power));
   const st = $('cst'); st.classList.toggle('pow', !!m.power); st.classList.remove('hot');
   st.textContent = m.serve ? 'Giliran kamu servis: ayunkan HP!' : m.power ? 'POWER SHOT siap! Ayun sekuat tenaga' : 'Ayunkan HP saat bola dekat';
+  if (m.pu && !m.serve) st.textContent = m.pu + ' aktif!' + (m.power ? ' POWER SHOT siap!' : '');
 }
 
 /* ===== joystick (4 directions, analog) ===== */

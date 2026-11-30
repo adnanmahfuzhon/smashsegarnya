@@ -47,7 +47,17 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 - Pertandingan dimenangkan oleh yang lebih dulu menang **2 game**.
 - Servis bergantian setiap game.
 - Poin hilang kalau bola keluar, kena net, atau memantul dua kali.
-- **Power Shot:** setelah 3 pukulan beruntun, pukulan berikutnya jadi bola jeruk yang melesat lebih cepat.
+- **Power Shot:** setiap pukulan yang berhasil mengisi meter (3 titik oranye). Saat penuh muncul "POWER SHOT SIAP!" dan raket menyala, lalu pukulan berikutnya jadi bola jeruk yang melesat lebih cepat. Meter tidak hilang saat kalah poin.
+
+## Botol bonus
+
+Botol bonus kadang melayang di atas net. Pemain yang memukul bola menembus botol itu mendapat salah satu skill:
+
+| Skill | Efek |
+| --- | --- |
+| Raket Jumbo | Raket membesar dan jangkauan pukul lebih luas selama 15 detik |
+| Sepatu Kilat | Lari jauh lebih cepat selama 12 detik |
+| Power Penuh | Power Shot langsung siap |
 
 ## Teknologi
 
