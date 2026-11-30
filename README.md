@@ -51,7 +51,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 ## Botol bonus
 
-Botol bonus kadang melayang di atas net. Pemain yang memukul bola menembus botol itu mendapat salah satu skill:
+Setiap pemain punya botol bonus sendiri yang diletakkan di luar garis lapangan, di sisinya masing-masing, jadi kesempatannya sama. Jalan ke botol itu kapan saja untuk mengambil skillnya. Nama skill terlihat di atas botol. Setiap kali poin bertambah, posisi botol dan skillnya diacak lagi.
 
 | Skill | Efek |
 | --- | --- |

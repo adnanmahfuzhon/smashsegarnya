@@ -118,7 +118,7 @@ body.touch #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
       <button class="btn" id="goCpu">1 · Lawan Komputer (keyboard)</button>
       <button class="btn" id="go2p">2 · Dua Pemain (keyboard)</button>
     </div>
-    <p class="note" style="text-align:center"><b>Skill:</b> 3 pukulan berhasil mengisi meter Power Shot, lalu pukulan berikutnya jadi bola jeruk super cepat. Pukul bola menembus <b>botol bonus</b> yang melayang di atas net untuk dapat <b>Raket Jumbo</b>, <b>Sepatu Kilat</b>, atau <b>Power Penuh</b>.</p>
+    <p class="note" style="text-align:center"><b>Skill:</b> 3 pukulan berhasil mengisi meter Power Shot, lalu pukulan berikutnya jadi bola jeruk super cepat. Tiap pemain punya <b>botol bonus</b> sendiri di luar garis lapangan, di sisinya masing-masing. Jalan ke botol itu kapan saja untuk mengambil skillnya: <b>Raket Jumbo</b>, <b>Sepatu Kilat</b>, atau <b>Power Penuh</b>. Setiap poin, posisi dan skill botol diacak lagi.</p>
     <p class="note" style="text-align:center">Keyboard selalu aktif sebagai cadangan. P1: <b>WASD</b> + <b>Spasi</b> · P2: <b>panah</b> + <b>Enter</b> · <b>F</b> layar penuh · <b>Esc</b> kembali ke lobi</p>
   </div>
 </div>
@@ -411,7 +411,7 @@ function ai(p,dt){p.aiT-=dt;const me=p.side;let tx=0,tz=me*11;
       if(pick){const err=mode==='demo'?0.25:0.45;p.target.set(pick.p.x-me*0.85+rnd(-err,err),0,clamp(pick.p.z+me*0.35,me>0?2:-15,me>0?15:-2));p.miss=Math.random()<(B.power?0.38:mode==='demo'?0.06:0.13)}}
     tx=p.target.x;tz=p.target.z;
     const d=Math.hypot(B.pos.x-p.pos.x,B.pos.z-p.pos.z);if(d<reachOf(p)*0.85&&B.pos.z*me>0&&B.vel.z*me>0&&B.pos.y<2.3)swing(p)}
-  else if(B.inPlay){tx=-B.pos.x*0.15;tz=me*10.8}
+  else if(B.inPlay){const bb=bonuses[p.i];if(bb.active){tx=bb.g.position.x;tz=bb.g.position.z}else{tx=-B.pos.x*0.15;tz=me*10.8}}
   else if(state==='serve'){tx=p.pos.x;tz=p.pos.z}
   const dx=tx-p.pos.x,dz=tz-p.pos.z,l=Math.hypot(dx,dz);
   const sx=l>0.15?dx/Math.max(l,0.6):0,sz=l>0.15?dz/Math.max(l,0.6):0;
@@ -423,13 +423,13 @@ function stepPlayers(dt){players.forEach(p=>{if(p.ctrl==='cpu')ai(p,dt);
   const want=new THREE.Vector3(inp.x*p.side*spd,0,-inp.z*p.side*spd);p.vel.lerp(want,1-Math.exp(-dt*12));p.pos.addScaledVector(p.vel,dt);
   p.pos.x=clamp(p.pos.x,-9,9);p.pos.z=p.side>0?clamp(p.pos.z,1.2,16.5):clamp(p.pos.z,-16.5,-1.2);
   if(state==='serve'&&p.i===server)p.pos.z=p.side*11.6;
+  checkPickup(p);
   if(p.swingT>=0){p.swingT+=dt;tryHit(p);if(p.swingT>0.45){p.swingT=-1;p.miss=false}}})}
 
 function stepBall(dt){
   if(B.held){const s=players[server];B.pos.set(s.pos.x+s.side*-0.55*-1,1.1+Math.abs(Math.sin(stateT*3))*0.6,s.pos.z-s.side*0.3);B.vel.set(0,0,0);return}
   const pz=B.pos.z;B.vel.y-=G*dt;B.pos.addScaledVector(B.vel,dt);
   if(B.inPlay&&Math.sign(pz)!==Math.sign(B.pos.z)&&B.pos.y<NET_H+R_BALL*0.5&&Math.abs(B.pos.x)<CW+0.8){B.pos.z=pz;B.vel.z*=-0.15;B.vel.x*=0.3;B.netted=true;sfx('bounce')}
-  if(bonus.active&&B.inPlay&&B.pos.distanceTo(bonus.g.position)<1.05)grant(players[B.last]);
   if(B.pos.y<R_BALL&&B.vel.y<0){B.pos.y=R_BALL;B.vel.y*=-0.72;B.vel.x*=0.85;B.vel.z*=0.85;if(Math.abs(B.vel.y)>0.8)sfx('bounce');
     if(B.inPlay){const sideOwner=B.pos.z>0?0:1,hitter=B.last;burst(B.pos,[0xffffff],5,1.5);
       if(B.bounces===0){if(sideOwner===hitter)point(1-hitter,B.netted?'Bola kena net':'Bola jatuh di sisi sendiri');
@@ -508,7 +508,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000
   while(acc>=STEP){acc-=STEP;stateT+=STEP;if(state!=='over')stepPlayers(STEP);stepBall(STEP);
     if(state==='point'&&stateT>(mode==='demo'?1.2:1.6)){resetPoint()}}
   if(state!=='over')players.forEach(p=>{if(!p.pu)return;const c=Math.ceil(p.pu.t);p.pu.t-=dt;if(p.pu.t<=0){p.pu=null;hud()}else if(Math.ceil(p.pu.t)!==c)hud()});
-  if(bonus.active){bonus.g.position.y=bonus.y+Math.sin(T*2.5)*0.12;bonus.g.rotation.y+=dt*1.6;bonus.halo.rotation.z+=dt*2;bonus.halo.material.opacity=0.55+Math.sin(T*6)*0.25}
+  animBonus(T,dt);
   players.forEach(p=>animMascot(p,T,dt));
   ball.position.copy(B.pos);ball.rotation.x+=B.vel.z*dt*4;ball.rotation.z-=B.vel.x*dt*4;
   blob.position.set(B.pos.x,0.035,B.pos.z);blob.scale.setScalar(clamp(1.3-B.pos.y*0.15,0.5,1.3));blob.material.opacity=clamp(0.4-B.pos.y*0.05,0.1,0.4);
@@ -572,24 +572,37 @@ function onOver(winner){let any=false;for(const s of[1,2]){if(!phones[s])continu
 function toLobby(){const used=[1,2].filter(s=>phones[s]&&(mode==='2p'||s===1));if(mode!=='demo'&&used.length)sendWS({t:'kick',slots:used});startMode('demo')}
 function toggleFs(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}
 
-/* ---------- bonus bottle power-ups ---------- */
-const bonus={g:new THREE.Group(),active:false,y:2,halo:null};
-function buildBonus(){const g=bonus.g;
+/* ---------- bonus bottles: one per player, outside the court on their own side ---------- */
+const PU_COL={jumbo:0xffe14d,kilat:0x1fbf5a,isi:0xff9d1f};
+const bonuses=[0,1].map(()=>({g:new THREE.Group(),active:false,type:'jumbo',halo:null,label:null}));
+const puTex={};
+function labelTex(type){if(puTex[type])return puTex[type];const d=PU[type],c='#'+PU_COL[type].toString(16).padStart(6,'0');
+  puTex[type]=cvTex(320,72,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#12233a';x.beginPath();x.arc(h/2,h/2,h/2-2,Math.PI/2,Math.PI*1.5);x.arc(w-h/2,h/2,h/2-2,-Math.PI/2,Math.PI/2);x.closePath();x.fill();
+    x.fillStyle=c;x.beginPath();x.arc(h/2,h/2,h/2-12,0,7);x.fill();x.font='italic 800 34px Rubik, Fredoka, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(d.name,w/2+16,h/2+1)});return puTex[type]}
+function buildBonus(){bonuses.forEach(b=>{const g=b.g;
   const body=outline(new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.62,20),toon(0x3aa7e8,0.5)),0.03);g.add(body);
   const neck=outline(new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.2,0.18,20),toon(0x3aa7e8,0.5)),0.03);neck.position.y=0.4;g.add(neck);
   const cap=outline(new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.1,16),toon(0x0a4fb3,0.3)),0.03);cap.position.y=0.54;g.add(cap);
   const lab=new THREE.Mesh(new THREE.CylinderGeometry(0.205,0.205,0.22,20,1,true),basic(0xffffff));lab.position.y=-0.02;g.add(lab);
   const band=new THREE.Mesh(new THREE.CylinderGeometry(0.207,0.207,0.06,20,1,true),basic(0xff9d1f));band.position.y=-0.1;g.add(band);
   const hl=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),basic(0xffffff,{transparent:true,opacity:0.8}));hl.scale.set(0.03,0.18,0.03);hl.position.set(-0.12,0.12,0.14);g.add(hl);
-  bonus.halo=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.05,8,40),basic(0xffe14d,{transparent:true,opacity:0.7,depthWrite:false}));g.add(bonus.halo);
-  const star=new THREE.Mesh(new THREE.SphereGeometry(0.75,16,12),basic(0xffffff,{transparent:true,opacity:0.12,depthWrite:false}));g.add(star);
-  g.scale.setScalar(1.45);g.traverse(o=>{if(o.isMesh)o.castShadow=false});g.visible=false;scene.add(g)}
-function bonusSpawn(){bonus.active=Math.random()<0.7;bonus.g.visible=bonus.active;if(!bonus.active)return;bonus.y=rnd(1.7,2.3);bonus.g.position.set(rnd(-3.4,3.4),bonus.y,0)}
-function grant(p){bonus.active=false;bonus.g.visible=false;const keys=Object.keys(PU),type=keys[Math.floor(Math.random()*keys.length)],d=PU[type];
+  b.halo=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.05,8,40),basic(0xffe14d,{transparent:true,opacity:0.7,depthWrite:false}));g.add(b.halo);
+  b.ring=new THREE.Mesh(new THREE.RingGeometry(0.62,0.78,40),basic(0xffe14d,{transparent:true,opacity:0.8,depthWrite:false}));b.ring.rotation.x=-Math.PI/2;
+  b.label=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));b.label.scale.set(1.9,0.43,1);
+  g.scale.setScalar(1.45);g.traverse(o=>{if(o.isMesh)o.castShadow=false});g.visible=b.ring.visible=b.label.visible=false;scene.add(g,b.ring,b.label)})}
+function bonusSpawn(){bonuses.forEach((b,i)=>{const keys=Object.keys(PU);b.type=keys[Math.floor(Math.random()*keys.length)];b.active=true;
+  const side=players[i].side,x=(Math.random()<0.5?-1:1)*rnd(6.3,7.9),z=side*rnd(3.5,13);
+  b.g.position.set(x,0.55,z);b.ring.position.set(x,0.04,z);b.label.position.set(x,1.85,z);
+  b.halo.material.color.setHex(PU_COL[b.type]);b.ring.material.color.setHex(PU_COL[b.type]);b.label.material.map=labelTex(b.type);b.label.material.needsUpdate=true;
+  b.g.visible=b.ring.visible=b.label.visible=true})}
+function checkPickup(p){const b=bonuses[p.i];if(!b.active||state==='over')return;
+  if(Math.hypot(p.pos.x-b.g.position.x,p.pos.z-b.g.position.z)<1.0)grant(p,b)}
+function grant(p,b){b.active=false;b.g.visible=b.ring.visible=b.label.visible=false;const type=b.type,d=PU[type];
   if(type==='isi')p.combo=3;else p.pu={type,t:d.t};
-  burst(bonus.g.position,[0xffe14d,0x3aa7e8,0xffffff,0xff9d1f],30,5);sfx('power');hype=Math.max(hype,0.6);
+  burst(b.g.position,[PU_COL[type],0x3aa7e8,0xffffff],30,5);sfx('power');hype=Math.max(hype,0.6);
   if(typeof buzz==='function')buzz(p,[60,40,60]);
   if(mode!=='demo')showBanner(d.name+'!',(p.i?(mode==='2p'?'P2':'KOM'):'P1')+' · '+d.sub+(d.t?' ('+d.t+' detik)':''),1500);hud()}
+function animBonus(T,dt){bonuses.forEach(b=>{if(!b.active)return;b.g.position.y=0.55+Math.sin(T*2.5)*0.1;b.g.rotation.y+=dt*1.6;b.halo.material.opacity=0.55+Math.sin(T*6)*0.25;b.ring.scale.setScalar(1+Math.sin(T*5)*0.08)})}
 
 function boot(){makeTextures();buildBonus();buildBoards();buildStands();buildDecor();startMode('demo');connect();requestAnimationFrame(frame)}
 const fontReady=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('italic 800 60px Rubik'),document.fonts.load('700 20px Fredoka')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
