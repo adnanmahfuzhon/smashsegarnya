@@ -39,7 +39,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 - **Intro babak:** kamera zoom ke tiap maskot, nama pemain muncul dari samping, lalu tulisan besar "VS" di tengah.
 - **Replay:** setiap poin masuk, momen terakhirnya diputar ulang dalam gerak lambat dari kamera samping. Bisa dilewati dengan Spasi, Enter, atau ayun HP.
-- **Podium:** pemenang berdiri di podium nomor 1 sambil melompat, diiringi ledakan confetti dari party popper.
+- **Podium:** pemenang melompat di podium emas nomor 1 dengan piala dan sinar di belakangnya, yang kalah berdiri di podium nomor 2 dengan muka sedih. Kertas confetti meledak dan berterbangan di seluruh stadion.
 
 ## Kontroler
 
