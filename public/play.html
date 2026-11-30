@@ -71,6 +71,8 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
 .over{position:fixed;inset:0;display:grid;place-items:center;background:#12233aee;color:#fff;text-align:center;padding:24px;z-index:5;font-size:20px;font-weight:600}
 .over .big{font-size:36px;font-weight:700}
 #done .card{color:var(--ink)}
+#swingBtn.charging{animation:chg .65s linear forwards}
+@keyframes chg{from{box-shadow:0 0 0 0 #ffe14d,0 4px 0 var(--ink)}to{box-shadow:0 0 0 14px #ffe14d,0 4px 0 var(--ink)}}
 .calArrow{font-size:64px;line-height:1;color:var(--pc);min-height:0}
 .calArrow:empty{display:none}
 .choice{display:grid;gap:4px;text-align:left;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:0 5px 0 var(--ink);font:500 15px "Fredoka",Arial,sans-serif;color:#4d6378;cursor:pointer}
@@ -267,7 +269,10 @@ function doSwing(s, k, d) {
   const st = $('cst'); st.classList.remove('flash'); void st.offsetWidth; st.classList.add('flash');
   if (typeof d === 'number') { $('swFb').textContent = d > 0.25 ? 'Ayunan ke kanan ⟶' : d < -0.25 ? '⟵ Ayunan ke kiri' : 'Ayunan lurus ↑'; clearTimeout(doSwing.to); doSwing.to = setTimeout(() => $('swFb').textContent = '', 1200); }
 }
-$('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); doSwing(1, 'top'); });
+/* hold AYUN to charge: quick tap = soft shot, long hold = hard shot */
+let chg0 = 0;
+$('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); chg0 = performance.now(); $('swingBtn').classList.add('charging'); });
+for (const ev of ['pointerup', 'pointercancel']) $('swingBtn').addEventListener(ev, () => { if (!chg0) return; const h = (performance.now() - chg0) / 1000; chg0 = 0; $('swingBtn').classList.remove('charging'); doSwing(0.4 + Math.min(1, h / 0.65) * 1.5, 'top'); });
 $('skillBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if ($('skillBtn').disabled) return; sendWS({ t: 'skill' }); vib([30, 30, 60]); $('skillBtn').disabled = true; });
 $('cpuBtn').onclick = () => { sendWS({ t: 'cpu' }); $('cpuBtn').hidden = true; $('lobbyTxt').textContent = 'Mulai lawan komputer!'; };
 
@@ -351,7 +356,7 @@ function endSwing(w) {
   const up = CFG.flipLob ? w.beta < 0 : w.beta > 0;
   if (mode === 'motion' && up && Math.abs(w.beta) > CFG.lobRatio * Math.max(Math.abs(w.ga), Math.abs(w.al))) k = 'lob';
   const d = mode === 'motion' && w.f ? dirScore(w.f) : null;
-  doSwing(Math.max(0.5, Math.min(1.8, w.peak / 1.8)), k, d);
+  doSwing(Math.max(0.45, Math.min(1.9, w.peak / 2.2)), k, d);
 }
 $('sensBtn').onclick = async () => {
   $('serr').textContent = '';
@@ -372,7 +377,7 @@ $('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; finishSetup(); };
 $('skipCal').onclick = () => { let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; } calib = null; finishSetup(); };
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion');
-  $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = bola ke kiri' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin · ayun ke atas = lob' : 'Analog untuk bergerak · tekan AYUN untuk memukul';
+  $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = bola ke kiri' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin · ayun ke atas = lob' : 'Analog untuk lari · tahan AYUN lalu lepas untuk memukul: tahan sebentar = pelan, tahan lama = kencang';
   sendWS({ t: 'ready', sensor: sensorOn, mode }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
 }
 addEventListener('contextmenu', e => e.preventDefault());
