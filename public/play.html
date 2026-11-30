@@ -84,6 +84,27 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
 #skillBtn:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
 body.motion .pad{display:none}
 body:not(.motion) #skillBtn{display:none}
+/* calibration guide: hand holding the phone like a racket handle + the swing path */
+.calfig{width:min(300px,86vw);height:auto;justify-self:center;background:linear-gradient(#eaf6ff,#fff);border:3px solid var(--ink);border-radius:18px;overflow:hidden}
+.calfig .path{fill:none;stroke:var(--pc);stroke-width:5;stroke-linecap:round;stroke-dasharray:3 12;opacity:0;animation:cfDash 1s linear infinite}
+.calfig .arrow{fill:var(--pc);opacity:0}
+.calfig .hand{transform-box:view-box}
+.calfig .ghost{opacity:0}
+.calfig .lbl{font:800 13px "Plus Jakarta Sans",sans-serif;fill:var(--ink)}
+@keyframes cfDash{to{stroke-dashoffset:-30}}
+.calfig.k-any .p-any,.calfig.k-R .p-R,.calfig.k-L .p-L,.calfig.k-U .p-U,.calfig.k-D .p-D{opacity:.9}
+.calfig.k-any .hand{animation:cfAny 1.6s cubic-bezier(.5,0,.3,1) infinite}
+.calfig.k-R .hand{animation:cfR 1.6s cubic-bezier(.5,0,.3,1) infinite}
+.calfig.k-L .hand{animation:cfL 1.6s cubic-bezier(.5,0,.3,1) infinite}
+.calfig.k-U .hand{animation:cfU 1.6s cubic-bezier(.5,0,.3,1) infinite}
+.calfig.k-D .hand{animation:cfD 1.6s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes cfAny{0%,15%{transform:translate(-62px,22px) rotate(-38deg)}55%,72%{transform:translate(58px,-10px) rotate(30deg)}100%{transform:translate(-62px,22px) rotate(-38deg)}}
+@keyframes cfR{0%,15%{transform:translate(-78px,6px) rotate(-30deg)}55%,72%{transform:translate(78px,6px) rotate(30deg)}100%{transform:translate(-78px,6px) rotate(-30deg)}}
+@keyframes cfL{0%,15%{transform:translate(78px,6px) rotate(30deg)}55%,72%{transform:translate(-78px,6px) rotate(-30deg)}100%{transform:translate(78px,6px) rotate(30deg)}}
+@keyframes cfU{0%,15%{transform:translate(0,46px) rotate(-12deg)}55%,72%{transform:translate(0,-34px) rotate(10deg)}100%{transform:translate(0,46px) rotate(-12deg)}}
+@keyframes cfD{0%,15%{transform:translate(0,-34px) rotate(10deg)}55%,72%{transform:translate(0,46px) rotate(-12deg)}100%{transform:translate(0,-34px) rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.calfig .hand{animation:none!important}}
+.calhow{margin:0;font-size:13px;color:#4d6378}
 </style>
 </head>
 <body>
@@ -113,7 +134,25 @@ body:not(.motion) #skillBtn{display:none}
   <div class="card panel">
     <span class="who rb" id="who2">PEMAIN 1</span>
     <h2 style="margin:0" id="calT">Kalibrasi 1/5</h2>
-    <div class="calArrow rb" id="calA"></div>
+    <div class="calArrow rb" id="calA" hidden></div>
+    <svg class="calfig k-any" id="calFig" viewBox="0 0 300 190" role="img" aria-label="Cara memegang dan mengayun HP">
+      <path class="path p-any" d="M78 150 Q150 70 218 112"/><path class="arrow p-any" d="M222 100 l12 18 l-21 2z"/>
+      <path class="path p-R" d="M62 128 L238 128"/><path class="arrow p-R" d="M248 128 l-16 -10 v20z"/>
+      <path class="path p-L" d="M238 128 L62 128"/><path class="arrow p-L" d="M52 128 l16 -10 v20z"/>
+      <path class="path p-U" d="M150 168 L150 52"/><path class="arrow p-U" d="M150 40 l-10 16 h20z"/>
+      <path class="path p-D" d="M150 52 L150 168"/><path class="arrow p-D" d="M150 180 l-10 -16 h20z"/>
+      <g class="hand"><g transform="translate(150 100)">
+        <rect x="-15" y="-62" width="30" height="58" rx="7" fill="#12233a"/>
+        <rect x="-11" y="-57" width="22" height="46" rx="3" fill="var(--pcl)"/>
+        <circle cx="0" cy="-34" r="7" fill="#fff"/><path d="M-4 -38 l9 4 l-9 4z" fill="var(--pc)"/>
+        <rect x="-19" y="-12" width="38" height="34" rx="12" fill="#ffd2a8" stroke="#12233a" stroke-width="3"/>
+        <path d="M-19 -2 h38 M-19 8 h38" stroke="#e8a77a" stroke-width="2"/>
+        <ellipse cx="-17" cy="-4" rx="7" ry="11" fill="#ffd2a8" stroke="#12233a" stroke-width="3" transform="rotate(-20 -17 -4)"/>
+        <rect x="-14" y="22" width="28" height="22" rx="6" fill="var(--pc)" stroke="#12233a" stroke-width="3"/>
+      </g></g>
+      <text class="lbl" x="12" y="20">Pegang ujung bawah HP seperti gagang raket</text>
+    </svg>
+    <p class="calhow">HP tegak, layar menghadap kamu, genggam erat. Ikuti gerakan tangan di gambar.</p>
     <p class="muted" id="calP">Ayunkan HP seperti memukul bola, 3 kali. Ayun senormal mungkin.</p>
     <div class="dots" id="calDots"><i></i><i></i><i></i></div>
     <div class="err" id="calErr"></div>
@@ -386,6 +425,7 @@ function calStep(i) {
   calib.step = i; calib.cur = []; const st = CAL_STEPS[i];
   $('calT').textContent = calib.redo ? 'Ulangi: ' + CAL_NAME[st.key] : st.t; $('calP').textContent = st.p; $('calA').textContent = st.a;
   $('calDots').innerHTML = '<i></i>'.repeat(st.n);
+  $('calFig').setAttribute('class', 'calfig k-' + st.key);
 }
 function startCalib() { calib = { step: 0, cur: [], S: {}, redo: false }; $('calErr').textContent = ''; calStep(0); show('calib'); }
 function endSwing(w) {
