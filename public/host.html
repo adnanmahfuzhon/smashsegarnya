@@ -97,6 +97,10 @@ body.incine #board,body.incine #tr,body.incine #touch{visibility:hidden}
 @keyframes blink{50%{opacity:0}}
 #cskip{position:fixed;right:4vw;bottom:calc(9vh + 12px);color:#fff;font-weight:700;font-size:14px;opacity:.85}
 #cine.pod #cskip{display:none}
+#podBtns{display:none;position:fixed;left:50%;bottom:calc(9vh + 14px);transform:translateX(-50%);gap:12px;pointer-events:auto;z-index:6}
+body.touch #cine.pod #podBtns{display:flex}
+#podBtns button{font-size:18px;padding:10px 22px;border-radius:999px;border:3px solid var(--ink);background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--ink)}#podBtns #podAgain{background:#ffe14d}
+body.phone #podBtns{bottom:max(10px,env(safe-area-inset-bottom,0px))}body.phone #podBtns button{font-size:15px;padding:8px 16px}
 
 #banner .big{font-size:clamp(40px,8vw,92px);color:#fff;-webkit-text-stroke:0;text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),-3px -3px 0 var(--ink);line-height:1}
 #banner .sub{display:inline-block;margin-top:10px;background:var(--ink);color:#fff;border-radius:999px;padding:4px 16px;font-weight:700;font-size:16px}
@@ -263,7 +267,7 @@ body.phone #crep{font-size:16px;padding:3px 12px 3px 10px}
 body.phone .hkb{display:none}.htouch{display:none}@media (pointer:coarse){.htouch{display:block}}
 #aimArr{position:absolute;left:50%;top:50%;height:8px;margin-top:-4px;width:0;transform-origin:0 50%;background:#fff;border:2px solid var(--ink);border-radius:6px;opacity:0;pointer-events:none;transition:opacity .1s}
 #aimArr::after{content:'';position:absolute;right:-12px;top:50%;margin-top:-9px;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;filter:drop-shadow(1px 0 0 var(--ink))}
-#aimArr[data-k=lob]{background:#ffe14d}#aimArr[data-k=lob]::after{border-left-color:#ffe14d}#aimArr[data-k=slice]{background:#9fdcff}#aimArr[data-k=slice]::after{border-left-color:#9fdcff}
+#aimArr[data-k=lob]{background:#ffe14d}#aimArr[data-k=lob]::after{border-left-color:#ffe14d}
 #stick.dashed{animation:dashp .35s ease-out}@keyframes dashp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
 #rot{display:none;position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#0a6fd6,#063a8c);color:#fff;place-items:center;text-align:center;font-family:inherit;padding:24px}
 #rot .rph{width:46px;height:80px;border:5px solid #fff;border-radius:10px;margin:0 auto 22px;animation:rotph 1.8s ease-in-out infinite;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
@@ -284,7 +288,7 @@ body.phone.isfs #fsTop{display:none}
 </div>
 <div id="tags"></div>
 <div id="fin"><div class="fl"></div><div class="fh"></div><div class="fframe"></div><div class="fseam"></div><div class="fcap"><small>JURUS PAMUNGKAS</small><b class="rb fo" id="fcapN">P1</b></div><div class="fmove rb fo" id="fmove">JURUS!</div><div class="fboom"><svg id="fboomS" viewBox="0 0 200 200"></svg><span class="rb fo" id="fboomT">BYUURR!!</span></div><div class="fsad" id="fsad">Huhuu…</div><div class="fgame rb fo" id="fgame">GAME!</div><div class="fflash"></div></div>
-<div id="cine" class="hide"><div class="ctag" id="ctagL"><b class="rb" id="ctnL">P1</b><span id="ctsL">Biru</span></div><div class="ctag r" id="ctagR"><b class="rb" id="ctnR">KOM</b><span id="ctsR">Hijau</span></div><div id="cvs" class="rb">VS</div><div id="crep" class="rb"><i></i>REPLAY</div><div id="cskip">Spasi / Enter / ayun HP: lewati</div></div>
+<div id="cine" class="hide"><div id="podBtns"><button type="button" class="rb" id="podAgain">↻ Main lagi</button><button type="button" class="rb" id="podHome">⌂ Ke menu</button></div><div class="ctag" id="ctagL"><b class="rb" id="ctnL">P1</b><span id="ctsL">Biru</span></div><div class="ctag r" id="ctagR"><b class="rb" id="ctnR">KOM</b><span id="ctsR">Hijau</span></div><div id="cvs" class="rb">VS</div><div id="crep" class="rb"><i></i>REPLAY</div><div id="cskip">Spasi / Enter / ayun HP: lewati</div></div>
 <div id="bubs"></div>
 <div id="rot"><div><div class="rph"></div><b>Putar HP ke posisi miring</b>Game ini dimainkan landscape<small id="rotIos" class="hide">Di iPhone: ketuk Bagikan lalu "Tambah ke Layar Utama" supaya bisa layar penuh.</small></div></div>
 <div id="banner"><div class="big rb" id="bigT"></div><div class="sub" id="subT"></div></div>
@@ -328,7 +332,7 @@ body.phone.isfs #fsTop{display:none}
   <div id="how" class="hide">
     <h2 class="rb">Cara main</h2>
     <p class="note" style="text-align:center"><b>Skill:</b> 3 pukulan berhasil mengisi meter Power Shot, lalu pukulan berikutnya jadi bola jeruk super cepat. Tiap pemain punya <b>botol bonus</b> sendiri di luar garis lapangan, di sisinya masing-masing. Jalan ke botol itu kapan saja untuk mengambil skillnya: <b>Raket Jumbo</b>, <b>Sepatu Kilat</b>, atau <b>Power Penuh</b>. Setiap poin, posisi dan skill botol diacak lagi.</p>
-    <p class="note htouch" style="text-align:center"><b>Main di HP:</b> layar kiri untuk lari: sentuh di mana saja, titik sentuhan jadi pusat analog. <b>Dash</b>: dorong analog cepat, atau ketuk dua kali lalu tahan ke arah tujuan. <b>Pukul</b>: tekan di mana saja di layar kanan lalu seret ke arah bola mau dikirim. Ketuk layar untuk melewati tayangan. Seret kiri/kanan = arah, ke atas = bola jauh melambung, ke bawah = bola pendek. Lepas tanpa seret = ke tengah. Makin lama ditahan, makin keras.</p>
+    <p class="note htouch" style="text-align:center"><b>Main di HP:</b> layar kiri untuk lari: sentuh di mana saja, titik sentuhan jadi pusat analog. <b>Dash</b>: dorong analog cepat, atau ketuk dua kali lalu tahan ke arah tujuan. <b>Pukul</b>: tekan di mana saja di layar kanan lalu sentil ke arah bola mau dikirim: ke atas = lurus, serong kanan/kiri = ke kanan/kiri, ke bawah = bola melambung. Ketuk layar untuk melewati tayangan. Lepas tanpa seret = ke tengah. Makin lama ditahan, makin keras.</p>
     <p class="note hkb" style="text-align:center">Keyboard selalu aktif sebagai cadangan. P1: <b>WASD</b> + <b>Spasi</b> · P2: <b>panah</b> + <b>Enter</b> · <b>F</b> layar penuh · <b>Esc</b> kembali ke lobi</p>
     <button class="btn" type="button" id="howClose" style="justify-self:start;background:var(--ink);color:#fff">Tutup</button>
   </div>
@@ -814,7 +818,7 @@ function ai(p,dt){p.aiT-=dt;const me=p.side;let tx=0,tz=me*11;
 
 function stepPlayers(dt){players.forEach(p=>{p.auto=p.ctrl!=='cpu'&&mode!=='demo'&&autoOf(p);if(p.ctrl==='cpu'||p.auto)ai(p,dt);
   const inp=(state==='serve'&&p.i===server&&B.held)?{x:input(p).x,z:0}:input(p);
-  let spd=p.ctrl==='cpu'?(mode==='demo'?6.6:6.2):7.2;if(p.pu&&p.pu.type==='kilat')spd*=1.45;
+  let spd=p.ctrl==='cpu'?(mode==='demo'?6.6:6.2):7.6;if(p.pu&&p.pu.type==='kilat')spd*=1.45;
   p.dashCD=Math.max(0,(p.dashCD||0)-dt);
   {const mag=Math.hypot(inp.x,inp.z),fresh=mag>0.6&&(p.prevMag||0)<0.3;p.prevMag=mag;const req=p.dashReq&&T-p.dashReq<0.35;
     if(req&&!(p.dashT>0)&&p.dashCD<=0&&state==='rally'&&mag>0.45&&p.swingT<0){p.dashReq=0;const wx=inp.x*p.side/mag,wz=-inp.z*p.side/mag;p.dashT=DASH_T;p.dashCD=DASH_CD*0.8;p.dashDir=new THREE.Vector3(wx,0,wz);sfx('dash');burst(new THREE.Vector3(p.pos.x,0.15,p.pos.z),[0xffffff,0xd8f3ff],8,2)}
@@ -824,7 +828,7 @@ function stepPlayers(dt){players.forEach(p=>{p.auto=p.ctrl!=='cpu'&&mode!=='demo
       const ok=(p.ctrl==='cpu'||p.auto)?tgt>4.2&&mode!=='demo'||tgt>4.2&&mode==='demo':fresh&&bd>2.6&&(wx*bx+wz*bz)>1.6;
       if(ok){p.dashT=DASH_T;p.dashCD=DASH_CD;p.dashDir=new THREE.Vector3(wx,0,wz);sfx('dash');burst(new THREE.Vector3(p.pos.x,0.15,p.pos.z),[0xffffff,0xd8f3ff],8,2)}}}
   if(p.dashT>0){p.dashT-=dt;p.vel.copy(p.dashDir).multiplyScalar(DASH_SPD);p.pos.addScaledVector(p.vel,dt)}
-  else{const want=new THREE.Vector3(inp.x*p.side*spd,0,-inp.z*p.side*spd);p.vel.lerp(want,1-Math.exp(-dt*12));p.pos.addScaledVector(p.vel,dt)}
+  else{const want=new THREE.Vector3(inp.x*p.side*spd,0,-inp.z*p.side*spd);p.vel.lerp(want,1-Math.exp(-dt*(p.ctrl==='cpu'?12:18)));p.pos.addScaledVector(p.vel,dt)}
   p.pos.x=clamp(p.pos.x,-9,9);p.pos.z=p.side>0?clamp(p.pos.z,1.2,16.5):clamp(p.pos.z,-16.5,-1.2);
   if(state==='serve'&&p.i===server)p.pos.z=p.side*11.6;
   checkPickup(p);
@@ -925,17 +929,18 @@ const touchV={x:0,z:0};
   const place=(el,x,y)=>{const w=el.offsetWidth;el.style.left=(x-w/2)+'px';el.style.top=(y-w/2)+'px';el.style.bottom='auto';el.style.right='auto'};
   const home=el=>{el.style.left=el.style.top=el.style.bottom=el.style.right=''};
   zL.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;cx=e.clientX;cy=e.clientY;place(st,cx,cy);st.classList.add('on');try{zL.setPointerCapture(id)}catch(_){}const now=performance.now();if(now-lastUp<300){reqDash();dashFx()}lowT=now;armed=false;mv(e)});
-  const mv=e=>{if(e.pointerId!==id)return;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),m=st.offsetWidth*0.42;if(l>m){dx*=m/l;dy*=m/l}kn.style.transform=`translate(${dx}px,${dy}px)`;touchV.x=dx/m;touchV.z=-dy/m;
+  const mv=e=>{if(e.pointerId!==id)return;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),m=st.offsetWidth*0.42;if(l>m){dx*=m/l;dy*=m/l}kn.style.transform=`translate(${dx}px,${dy}px)`;{const r=Math.min(l/m,1),c=r<0.1?0:Math.min(1,(r-0.1)/0.5),q=l>0?c/(Math.hypot(dx,dy)/m||1):0;touchV.x=dx/m*q;touchV.z=-dy/m*q}
     const mag=Math.min(l/m,1),now=performance.now();if(mag<0.4){lowT=now;armed=false}else if(mag>=0.9&&!armed){armed=true;if(now-lowT<170){reqDash();dashFx()}}};
   zL.addEventListener('pointermove',mv);const up=e=>{if(e.pointerId!==id)return;id=null;lastUp=performance.now();kn.style.transform='';touchV.x=touchV.z=0;st.classList.remove('on');home(st)};zL.addEventListener('pointerup',up);zL.addEventListener('pointercancel',up);
   const sb=$('swingBtn'),ar=$('aimArr');let sx=0,sy=0,sid=null;
   const drag=e=>{const dx=e.clientX-sx,dy=e.clientY-sy,l=Math.hypot(dx,dy);return{dx,dy,l}};
-  const aimOf=({dx,dy,l})=>{if(l<16)return{dir:0,kind:'top'};return{dir:Math.abs(dx)>10?clamp(dx/45,-1,1):0,kind:dy<-28?'lob':dy>28?'slice':'top'}};
+  const aimOf=({dx,dy,l})=>{if(l<18)return{dir:0,kind:'top'};if(dy>Math.abs(dx)*1.2&&dy>30)return{dir:clamp(dx/Math.max(dy,1),-1,1)*0.5,kind:'lob'};const ang=Math.atan2(dx,Math.max(-dy,1));return{dir:clamp(ang/(Math.PI*0.36),-1,1),kind:'top'}};
   zR.addEventListener('pointerdown',e=>{e.preventDefault();if(cine&&cine.type!=='podium'){cineSkip();return}if(state==='over'){again();return}if(sid!==null)return;sid=e.pointerId;sx=e.clientX;sy=e.clientY;place(sb,sx,sy);sb.classList.add('on');try{zR.setPointerCapture(sid)}catch(_){}ar.style.opacity=0;chargeStart('touch')});
   zR.addEventListener('pointermove',e=>{if(e.pointerId!==sid)return;const d=drag(e);if(d.l<16){ar.style.opacity=0;return}const L=Math.min(d.l,60);ar.style.width=L+'px';ar.style.transform=`rotate(${Math.atan2(d.dy,d.dx)}rad)`;ar.style.opacity=1;ar.dataset.k=aimOf(d).kind});
   ['pointerup','pointercancel'].forEach(ev=>zR.addEventListener(ev,e=>{if(e.pointerId!==sid)return;sid=null;ar.style.opacity=0;sb.classList.remove('on');home(sb);const a=aimOf(drag(e));chargeRelease('touch',players[LP()],a.kind,a.dir)}));
   addEventListener('pointerdown',e=>{if(!cine||cine.type==='podium'||!document.body.classList.contains('touch'))return;if(e.target.closest&&e.target.closest('#tr,button,a,input'))return;cineSkip()});
-  if(matchMedia('(pointer:coarse)').matches)$('cskip').textContent='Ketuk layar untuk lewati'}
+  if(matchMedia('(pointer:coarse)').matches)$('cskip').textContent='Ketuk layar untuk lewati';
+  $('podAgain').addEventListener('click',e=>{e.stopPropagation();again()});$('podHome').addEventListener('click',e=>{e.stopPropagation();(typeof toLobby==='function'?toLobby:()=>startMode('demo'))()})}
 
 /* ---------- loop ---------- */
 let last=performance.now(),acc=0,fpsN=0,fpsT=0,orbit=0,T=0;
@@ -1243,7 +1248,7 @@ function startPodium(){cine={type:'podium',t:0,n:0};cineUI('pod');if(HOSTON())ne
   bonuses.forEach(b=>{b.active=false;b.g.visible=b.ring.visible=b.label.visible=false});
   w.pos.set(WX,0.32+WH+0.12,PODZ);l.pos.set(LX,0.32+LH+0.12,PODZ);l.sad=true;players.forEach(p=>{p.vel.set(0,0,0);p.dashT=0;p.swingT=-1;p.pu=null;p.m.root.rotation.y=0});
   $('banner').classList.add('top');const esc=typeof toLobby==='function'?'Esc ke lobi':'Esc ke menu';
-  showBanner(pName(overWin)+' MENANG!',players[0].games+' – '+players[1].games+' game · Spasi main lagi · '+esc,0);
+  showBanner(pName(overWin)+' MENANG!',players[0].games+' – '+players[1].games+' game'+(document.body.classList.contains('touch')?'':' · Spasi main lagi · '+esc),0);
   if(typeof onOver==='function')onOver(overWin);hype=1;sfx('point');hud()}
 function updPodium(dt){const c=cine,t=c.t,w=players[overWin],l=players[1-overWin];const k=Math.min(t/1.8,1),e=1-Math.pow(1-k,3);
   const a=-0.15+Math.sin(t*0.3)*0.32,d=lerp(4.2,7.6,e);camA.position.set(-0.5+Math.sin(a)*d,lerp(1.3,2.4,e),PODZ+Math.cos(a)*d);camA.lookAt(-0.55,lerp(2.5,2.15,e),PODZ);
