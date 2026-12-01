@@ -6,7 +6,7 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 ## Tampilan
 
-**Lobi:** logo besar dan menu di sisi kiri (MAIN, Dua Pemain, Cara Main), pilihan lapangan berupa tiga gambar mini (Stadion, Pantai, Tengah Kota) yang tinggal diklik, status Pemain 1 dan 2, serta QR untuk HP yang kecil di pojok kiri bawah. Pertandingan demo 3D tetap terlihat jelas di sisi kanan.
+**Lobi:** logo besar dan menu di sisi kiri (MAIN, Dua Pemain, Online, Cara Main), pilihan lapangan berupa tiga gambar mini (Stadion, Pantai, Tengah Kota) yang tinggal diklik, status Pemain 1 dan 2, serta QR untuk HP yang kecil di pojok kiri bawah. Pertandingan demo 3D tetap terlihat jelas di sisi kanan.
 
 ![Lobi](docs/lobi.png)
 
@@ -37,7 +37,27 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 | --- | --- |
 | Lawan Komputer | Satu layar penuh, kamera di belakang P1 |
 | 2 Pemain | Layar dibagi kiri (P1) dan kanan (P2), masing-masing dari belakang karakternya |
+| Online | Dua orang dari tempat berbeda, masing-masing layar penuh dari belakang karakternya sendiri |
 | Demo | Pertandingan komputer lawan komputer di belakang lobi |
+
+## Main online
+
+Dua orang di tempat berbeda bisa bertanding lewat internet.
+
+1. Pemain pertama klik **ONLINE**, pilih lapangan, lalu **BUAT ROOM**. Muncul kode room 4 huruf.
+2. Pemain kedua klik **ONLINE**, ketik kode itu, lalu **GABUNG**. Pertandingan langsung mulai setelah tersambung.
+3. Pembuat room menjadi **P1 (biru)**, yang bergabung menjadi **P2 (oranye)**. Di tiap tempat, layar penuh menampilkan pertandingan dari belakang karakter sendiri. Papan skor menandai baris **KAMU** dan **LAWAN**.
+
+Cara main di tiap tempat bebas:
+
+- **Laptop/TV + HP sebagai raket:** buka game di laptop atau TV, lalu pindai QR P1 di pojok kiri bawah dengan HP (mode Kontroler atau Sensor), atau pakai keyboard.
+- **HP saja:** buka alamat game langsung di browser HP. Layar HP menampilkan pertandingan, dengan analog di kiri dan tombol AYUN di kanan.
+
+| Buat room di laptop | Main online dari HP saja |
+| --- | --- |
+| <img src="docs/online-lobi.png" width="420"> | <img src="docs/online-hp.png" width="420"> |
+
+Pertandingan dihitung di perangkat pembuat room. Posisi bola, pemain, skor, botol bonus, suara, dan balon komik dikirim ke lawan sekitar 20 kali per detik lewat koneksi langsung antar browser (WebRTC). Intro, jurus pamungkas, replay, dan podium tampil di kedua tempat. Lewati dan "main lagi" bisa ditekan dari kedua sisi. Kalau koneksi putus, kedua layar kembali ke lobi.
 
 ## Animasi pertandingan
 
