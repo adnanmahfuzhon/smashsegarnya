@@ -239,7 +239,9 @@ body.touch #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .onljoin input{min-width:0;width:100%;font:italic 800 22px Rubik,sans-serif;letter-spacing:4px;text-transform:uppercase;text-align:center;border:3px solid #fff;border-radius:10px;background:#fff;color:#12233a;padding:4px 6px}
 .onljoin input::placeholder{color:#9aa9bb;letter-spacing:2px}
 .onljoin .mt{flex:0 0 auto;padding:11px 16px 12px 12px;border-left-color:#ff5a1f}
-#onlHost{border-left-color:#1fbf5a}
+#onlHost{border-left-color:#1fbf5a}#onlMatch{border-left-color:#ffe14d;background:linear-gradient(90deg,rgba(255,225,77,.28),rgba(14,36,72,.92) 55%)}#onlMatch span{font-size:12px;opacity:.85}
+body.phone .onlpick{grid-template-columns:1fr 1fr}body.phone .onljoinbox{grid-column:1/-1;padding:7px 12px}body.phone #onlMatch span,body.phone #onlHost span,body.phone .onljoinbox>span{display:none}body.phone .onlhead b{font-size:18px}body.phone .onl{padding:8px;gap:6px}body.phone .onljoin input{font-size:18px;padding:4px}
+.mmspin{display:inline-block;width:14px;height:14px;border:3px solid rgba(255,255,255,.3);border-top-color:#ffe14d;border-radius:50%;vertical-align:-2px;margin-right:6px;animation:mmsp .8s linear infinite}@keyframes mmsp{to{transform:rotate(360deg)}}
 #onlMsg{margin:0;color:#fff;font-size:14px;font-weight:700;line-height:1.5}
 #onlMsg .onlcode{font-size:34px;letter-spacing:6px;background:#ffe14d;color:#12233a;border-radius:10px;padding:0 10px;display:inline-block;margin:2px 0}
 #onlMsg .bad{color:#ff9a8f}
@@ -314,6 +316,7 @@ body.phone.isfs #fsTop{display:none}
     <div id="onl" class="onl hide" role="group" aria-label="Main online">
       <div class="onlhead"><button type="button" class="onlback" id="onlBack">← Kembali</button><b class="rb">MAIN ONLINE</b></div>
       <div id="onlPick" class="onlpick">
+        <button class="mt" type="button" id="onlMatch"><b>CARI LAWAN</b><span>Langsung main dengan pemain acak yang juga sedang mencari.</span></button>
         <button class="mt" type="button" id="onlHost"><b>BUAT ROOM</b><span>Kamu jadi P1 biru. Lapangan dipilih di bawah.</span></button>
         <div class="onljoinbox"><b>GABUNG ROOM TEMAN</b><span>Ketik 4 huruf kode dari temanmu. Kamu jadi P2 oranye.</span>
           <div class="onljoin"><input id="onlCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE" aria-label="Kode room"><button class="mt" type="button" id="onlJoin"><b>GABUNG</b></button></div></div>
@@ -926,7 +929,7 @@ function chargeRelease(k,p,kind,dir){if(!chg[k])return;const h=(performance.now(
 function reqDash(){if(mode==='demo')return;if(GUEST()){netSend({t:'dash'});return}const p=players[LP()];if(p)p.dashReq=T}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();loadSfx()}catch(e){}}
-$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('goOnl').onclick=()=>{onlMsg('');onlState('pick')};$('onlBack').onclick=onlBack;$('onlCancel').onclick=()=>{netClose();onlMsg('');onlState('pick')};$('onlHost').onclick=()=>{initAudio();onlineHost()};$('onlJoin').onclick=()=>{initAudio();onlineJoin()};$('onlCode').addEventListener('keydown',e=>{if(e.key==='Enter'){initAudio();onlineJoin()}});$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);addEventListener('pointerdown',phoneFull);document.addEventListener('fullscreenchange',fsCls);document.addEventListener('webkitfullscreenchange',fsCls);if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone)$('rotIos').classList.remove('hide');
+$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('goOnl').onclick=()=>{onlMsg('');onlState('pick')};$('onlBack').onclick=onlBack;$('onlCancel').onclick=()=>{MM=null;netClose();onlMsg('');onlState('pick')};$('onlHost').onclick=()=>{initAudio();onlineHost()};$('onlMatch').onclick=()=>{initAudio();onlineMatch()};$('onlJoin').onclick=()=>{initAudio();onlineJoin()};$('onlCode').addEventListener('keydown',e=>{if(e.key==='Enter'){initAudio();onlineJoin()}});$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);addEventListener('pointerdown',phoneFull);document.addEventListener('fullscreenchange',fsCls);document.addEventListener('webkitfullscreenchange',fsCls);if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone)$('rotIos').classList.remove('hide');
 const touchV={x:0,z:0};
 {const st=$('stick'),kn=$('knob'),zL=$('zL'),zR=$('zR');let id=null,cx=0,cy=0,lowT=0,armed=false,lastUp=-1e9;
   const dashFx=()=>{st.classList.remove('dashed');void st.offsetWidth;st.classList.add('dashed')};
@@ -1055,7 +1058,7 @@ function slotP(s){return mode==='online'?(s===1?players[LP()]:null):players[s-1]
 function netSend(m){try{if(NET&&NET.conn&&NET.conn.open)NET.conn.send(JSON.stringify(m))}catch(e){}}
 function again(){if(GUEST())netSend({t:'again'});else startMode(mode)}
 function onlState(st){const o=$('onl');o.classList.toggle('hide',st==='off');o.classList.toggle('wait',st==='wait');$('onlCancel').classList.toggle('hide',st!=='wait')}
-function onlBack(){netClose();onlMsg('');onlState('off')}
+function onlBack(){MM=null;netClose();onlMsg('');onlState('off')}
 function onlMsg(h){const el=$('onlMsg');el.innerHTML=h;el.classList.toggle('hide',!h)}
 function netClose(){const n=NET;NET=null;SN=null;if(!n)return;try{n.conn&&n.conn.close()}catch(e){}try{n.peer&&n.peer.destroy()}catch(e){}}
 function netLost(){if(!NET)return;const inGame=mode==='online';netClose();onlMsg('<span class="bad">Koneksi dengan lawan terputus. Buat room baru atau gabung lagi.</span>');onlState('pick');
@@ -1082,6 +1085,41 @@ function onlineJoin(){const c=($('onlCode').value||'').toUpperCase().replace(/[^
     conn.on('close',()=>{if(NET===n)netLost()})});
   n.peer.on('error',err=>{if(NET!==n)return;const t=err&&err.type||'error';netClose();onlState('pick');
     onlMsg('<span class="bad">'+(t==='peer-unavailable'?'Kode room '+c+' tidak ditemukan. Cek lagi ya.':'Gagal tersambung ('+esc(t)+'). Cek internet lalu coba lagi.')+'</span>')})}
+/* random matchmaking without a server: fixed PeerJS slot ids. A searcher first tries to join
+   any waiting slot; if none answers it waits in a free slot for a few seconds, then scans again. */
+const MM_K=6;let MM=null;
+function mmMsg(t){onlMsg('<span class="mmspin"></span>'+t)}
+function mmFail(h){MM=null;netClose();onlState('pick');onlMsg('<span class="bad">'+h+'</span>')}
+function mmOver(r){if(MM!==r)return true;if(performance.now()-r.t0>90000){mmFail('Belum ada lawan yang sedang mencari. Coba lagi sebentar lagi, atau buat room dan bagikan kodenya.');return true}return false}
+function onlineMatch(){if(typeof Peer==='undefined'){onlMsg('<span class="bad">Mode online butuh internet (PeerJS gagal dimuat).</span>');return}
+  netClose();const r={t0:performance.now()};MM=r;onlState('wait');mmMsg('Mencari lawan…');mmScan(r)}
+function mmScan(r){if(mmOver(r))return;mmMsg('Mencari lawan…');
+  const n={me:1,guest:true,mm:true,peer:new Peer(POPTS())};NET=n;let i=0,cur=null,tm=null;
+  const next=()=>{if(NET!==n||MM!==r)return;clearTimeout(tm);if(cur){const c=cur;cur=null;try{c.close()}catch(e){}}
+    if(i>=MM_K){NET=null;try{n.peer.destroy()}catch(e){}mmHost(r,0);return}
+    const conn=n.peer.connect(ONL+'mm-'+(i++),{reliable:true});cur=conn;n.conn=conn;tm=setTimeout(next,3500);
+    conn.on('open',()=>{if(cur!==conn||n.started)return;clearTimeout(tm);mmMsg('Lawan ketemu! Menyambung…');tm=setTimeout(()=>{if(cur===conn&&!n.started)next()},6000)});
+    conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n||cur!==conn)return;if(m.e==='mm?'){if(!n.started&&MM===r){n.started=true;clearTimeout(tm);MM=null;const rep=()=>{try{conn.send(JSON.stringify({t:'mm!'}))}catch(e){}};if(conn.open)rep();else conn.on('open',rep);mmMsg('Lawan ketemu! Pertandingan dimulai…')}return}if(n.started)onNetGuest(m)});
+    conn.on('close',()=>{if(NET!==n||cur!==conn)return;if(n.started)netLost();else next()})};
+  n.peer.on('open',()=>next());
+  n.peer.on('error',err=>{if(NET!==n)return;const t=err&&err.type||'error';
+    if(t==='peer-unavailable'){const msg=String(err&&err.message||'');if(cur&&!cur.open&&(!msg||msg.includes(cur.peer)))next();return}
+    if(n.started)netLost();else mmFail('Gagal mencari lawan ('+esc(t)+'). Cek internet lalu coba lagi.')})}
+function mmHost(r,slot){if(mmOver(r))return;if(slot>=MM_K){setTimeout(()=>mmScan(r),1500);return}
+  const n={me:0,host:true,mm:true,code:'',peer:new Peer(ONL+'mm-'+slot,POPTS())};NET=n;let tm=null;
+  const rescan=()=>{if(NET!==n||n.conn&&n.conn.open)return;NET=null;try{n.peer.destroy()}catch(e){}mmScan(r)};
+  n.peer.on('open',()=>{if(NET!==n)return;mmMsg('Menunggu pemain lain yang juga mencari lawan…');tm=setTimeout(rescan,4000+Math.random()*6000)});
+  n.peer.on('connection',conn=>{if(NET!==n||n.conn||MM!==r){try{conn.close()}catch(e){}return}n.conn=conn;clearTimeout(tm);tm=setTimeout(()=>{if(!conn.open){n.conn=null;try{conn.close()}catch(e){}rescan()}},6000);
+    conn.on('open',()=>{clearTimeout(tm);if(NET!==n||n.conn!==conn)return;try{conn.send(JSON.stringify({e:'mm?'}))}catch(e){}
+      tm=setTimeout(()=>{if(NET===n&&n.conn===conn&&!n.ok){n.conn=null;try{conn.close()}catch(e){}rescan()}},4000)});
+    conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n||n.conn!==conn)return;
+      if(m.t==='mm!'){if(n.ok||MM!==r)return;n.ok=true;clearTimeout(tm);MM=null;n.noRe=true;try{n.peer.disconnect()}catch(e){}mmMsg('Lawan ketemu! Pertandingan dimulai…');setTimeout(()=>{if(NET===n&&conn.open){initAudio();startMode('online')}},900);return}
+      if(n.ok)onNetHost(m)});
+    conn.on('close',()=>{if(NET!==n||n.conn!==conn)return;if(!n.ok){n.conn=null;clearTimeout(tm);rescan()}else netLost()})});
+  n.peer.on('error',err=>{if(NET!==n)return;const t=err&&err.type||'error';
+    if(t==='unavailable-id'){NET=null;clearTimeout(tm);try{n.peer.destroy()}catch(e){}mmHost(r,slot+1);return}
+    if(t==='peer-unavailable'||n.noRe)return;mmFail('Gagal mencari lawan ('+esc(t)+'). Cek internet lalu coba lagi.')});
+  n.peer.on('disconnected',()=>{try{if(NET===n&&!n.noRe)n.peer.reconnect()}catch(e){}})}
 function onNetHost(m){if(mode!=='online')return;
   if(m.t==='in'){netIn.x=clamp(+m.x||0,-1,1);netIn.z=clamp(+m.z||0,-1,1);netIn.auto=!!m.a}
   else if(m.t==='dash'){if(players[1])players[1].dashReq=T}
