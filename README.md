@@ -44,8 +44,8 @@ Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan 
 
 Dua orang di tempat berbeda bisa bertanding lewat internet.
 
-1. Pemain pertama klik **ONLINE**, pilih lapangan, lalu **BUAT ROOM**. Muncul kode room 4 huruf.
-2. Pemain kedua klik **ONLINE**, ketik kode itu, lalu **GABUNG**. Pertandingan langsung mulai setelah tersambung.
+1. Pemain pertama klik **ONLINE**. Menu berganti ke layar Main Online berisi dua pilihan yang langsung terlihat: **BUAT ROOM** dan **GABUNG ROOM TEMAN**, plus tombol **Kembali** ke menu utama (atau Esc). Pilih lapangan di bawahnya, lalu **BUAT ROOM**. Muncul kode room 4 huruf dan tombol **Batalkan** untuk menutup room.
+2. Pemain kedua klik **ONLINE**, ketik kode itu di kotak GABUNG ROOM TEMAN, lalu **GABUNG**. Kalau kode salah atau koneksi putus, layar kembali ke dua pilihan tadi dengan pesannya. Pertandingan langsung mulai setelah tersambung.
 3. Pembuat room menjadi **P1 (biru)**, yang bergabung menjadi **P2 (oranye)**. Di tiap tempat, layar penuh menampilkan pertandingan dari belakang karakter sendiri. Papan skor menandai baris **KAMU** dan **LAWAN**.
 
 Cara main di tiap tempat bebas:
