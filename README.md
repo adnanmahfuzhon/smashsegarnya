@@ -69,9 +69,9 @@ Pertandingan dihitung di perangkat pembuat room. Posisi bola, pemain, skor, boto
 ## Kontroler
 
 - **HP (utama):** pindai QR di layar, lalu pilih cara main:
-  - **Kontroler:** analog 4 arah untuk lari dan tombol AYUN untuk memukul. Botol bonus diambil dengan jalan ke botolnya.
+  - **Kontroler:** separuh kiri layar untuk lari (analog mengambang: titik pertama jari menyentuh jadi pusat analog), separuh kanan untuk memukul (AYUN). Ketuk layar untuk melewati intro dan replay. Botol bonus diambil dengan jalan ke botolnya.
   - **Dash di HP:** dorong analog cepat ke ujung, atau ketuk analog dua kali lalu tahan ke arah tujuan.
-  - **Arah pukulan di HP:** tekan AYUN lalu seret. Kiri/kanan menentukan arah bola, seret ke atas untuk bola jauh melambung, ke bawah untuk bola pendek. Lepas tanpa seret, bola ke tengah. Lama tekan tetap menentukan kekuatan. Arah analog tidak lagi memengaruhi arah bola.
+  - **Arah pukulan di HP:** tekan di mana saja di layar kanan lalu seret. Kiri/kanan menentukan arah bola, seret ke atas untuk bola jauh melambung, ke bawah untuk bola pendek. Lepas tanpa seret, bola ke tengah. Lama tekan tetap menentukan kekuatan. Arah analog tidak lagi memengaruhi arah bola.
   - **Sensor:** karakter lari sendiri mengejar bola, pemain cukup mengayun HP seperti raket. Arah bola mengikuti arah ayunan: ayun dari kiri ke kanan bola ke kanan, dari kanan ke kiri bola ke kiri (dikalibrasi sekali di awal: 3 ayunan biasa, lalu masing-masing 4 kali kiri ke kanan, kanan ke kiri, bawah ke atas, dan atas ke bawah; tiap ayunan direkam dengan menahan tombol merah TAHAN & AYUN, jadi gerakan lain tidak ikut tersimpan; layar menampilkan animasi cara memegang HP dan arah ayunan; arah yang masih mirip arah lain diminta diulang). Ayun dari bawah ke atas untuk **lob**, dari atas ke bawah untuk **smash** (bola tajam dan cepat, makin kencang kalau bola dipukul dari tinggi). Putar pergelangan untuk topspin atau backspin. Satu tombol besar **SKILL** langsung mengambil skill dari botol bonus.
   - HP bergetar saat raket kena bola.
 - **Dash guling:** kalau bola jauh, tekan arah ke tempat bola jatuh dan maskot langsung berguling cepat sekitar 2 langkah. Setelah itu ada jeda sebentar sebelum bisa dash lagi, jadi tidak bisa dash terus dari ujung ke ujung.
