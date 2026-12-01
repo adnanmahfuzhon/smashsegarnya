@@ -139,6 +139,10 @@ button{font:inherit;cursor:pointer;border:0}
 @media(max-width:520px){#fps{display:none}.foot{font-size:10px}.modes,.keys{grid-template-columns:minmax(0,1fr)}#board{min-width:160px}.nm{font-size:16px}}
 #touch{position:fixed;inset:0;pointer-events:none}
 #zL,#zR{position:absolute;top:max(70px,env(safe-area-inset-top,0px));bottom:0;width:50%;pointer-events:auto;touch-action:none}#zL{left:0}#zR{right:0}
+#skillBtn{position:absolute;right:max(150px,calc(env(safe-area-inset-right,0px) + 130px));bottom:max(30px,env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;border:3px solid var(--ink);background:#c9d3de;color:var(--ink);pointer-events:auto;display:grid;place-content:center;gap:1px;line-height:1;box-shadow:0 4px 0 var(--ink);opacity:.55;filter:grayscale(1);z-index:2;touch-action:none}
+#skillBtn b{font-size:15px}#skillBtn small{font-size:9px;font-weight:800;max-width:72px}
+#skillBtn.ready{opacity:1;filter:none;animation:skp 1s ease-in-out infinite}@keyframes skp{50%{transform:scale(1.07)}}
+body.phone #skillBtn{width:64px;height:64px;right:max(110px,calc(env(safe-area-inset-right,0px) + 104px));bottom:max(18px,env(safe-area-inset-bottom,0px))}body.phone #skillBtn b{font-size:12px}body.phone #skillBtn small{font-size:7.5px;max-width:56px}
 #stick,#swingBtn{pointer-events:none!important;transition:opacity .15s}#stick{opacity:.55}#stick.on{opacity:1}#swingBtn.on{transform:scale(.92)}
 #stick{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:max(24px,env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(18,35,58,.4);pointer-events:auto}
 #knob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#0a7cff 60%);border:2px solid var(--ink)}
@@ -332,14 +336,14 @@ body.phone.isfs #fsTop{display:none}
   <div id="how" class="hide">
     <h2 class="rb">Cara main</h2>
     <p class="note" style="text-align:center"><b>Skill:</b> 3 pukulan berhasil mengisi meter Power Shot, lalu pukulan berikutnya jadi bola jeruk super cepat. Tiap pemain punya <b>botol bonus</b> sendiri di luar garis lapangan, di sisinya masing-masing. Jalan ke botol itu kapan saja untuk mengambil skillnya: <b>Raket Jumbo</b>, <b>Sepatu Kilat</b>, atau <b>Power Penuh</b>. Setiap poin, posisi dan skill botol diacak lagi.</p>
-    <p class="note htouch" style="text-align:center"><b>Main di HP:</b> layar kiri untuk lari: sentuh di mana saja, titik sentuhan jadi pusat analog. <b>Dash</b>: dorong analog cepat, atau ketuk dua kali lalu tahan ke arah tujuan. <b>Pukul</b>: tekan di mana saja di layar kanan lalu sentil ke arah bola mau dikirim: ke atas = lurus, serong kanan/kiri = ke kanan/kiri, ke bawah = bola melambung. Ketuk layar untuk melewati tayangan. Lepas tanpa seret = ke tengah. Makin lama ditahan, makin keras.</p>
+    <p class="note htouch" style="text-align:center"><b>Main di HP:</b> layar kiri untuk lari: sentuh di mana saja, titik sentuhan jadi pusat analog. <b>Dash</b>: dorong analog cepat, atau ketuk dua kali lalu tahan ke arah tujuan. <b>Pukul</b>: tekan di mana saja di layar kanan lalu sentil ke arah bola mau dikirim: ke atas = lurus, serong kanan/kiri = ke kanan/kiri, ke bawah = bola melambung. <b>SKILL</b>: tombol di samping AYUN langsung mengambil skill botol bonusmu tanpa perlu jalan ke botolnya (tombol menyala kalau botolnya ada). Ketuk layar untuk melewati tayangan. Lepas tanpa seret = ke tengah. Makin lama ditahan, makin keras.</p>
     <p class="note hkb" style="text-align:center">Keyboard selalu aktif sebagai cadangan. P1: <b>WASD</b> + <b>Spasi</b> · P2: <b>panah</b> + <b>Enter</b> · <b>F</b> layar penuh · <b>Esc</b> kembali ke lobi</p>
     <button class="btn" type="button" id="howClose" style="justify-self:start;background:var(--ink);color:#fff">Tutup</button>
   </div>
 </div>
 <div id="net" class="hide">Menyambung ulang ke server…</div>
 
-<div id="touch" class="hide"><div id="zL"></div><div id="zR"></div><div id="stick"><div id="knob"></div></div><button id="swingBtn" class="rb">AYUN<i id="aimArr"></i></button></div>
+<div id="touch" class="hide"><div id="zL"></div><div id="zR"></div><div id="stick"><div id="knob"></div></div><button id="swingBtn" class="rb">AYUN<i id="aimArr"></i></button><button id="skillBtn" type="button" class="rb"><b>SKILL</b><small id="skillName">—</small></button></div>
 
 <script>window.SS_P2P="host"</script><script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script src="p2p.js"></script>
 <script src="vendor/three.min.js"></script>
@@ -939,6 +943,8 @@ const touchV={x:0,z:0};
   zR.addEventListener('pointermove',e=>{if(e.pointerId!==sid)return;const d=drag(e);if(d.l<16){ar.style.opacity=0;return}const L=Math.min(d.l,60);ar.style.width=L+'px';ar.style.transform=`rotate(${Math.atan2(d.dy,d.dx)}rad)`;ar.style.opacity=1;ar.dataset.k=aimOf(d).kind});
   ['pointerup','pointercancel'].forEach(ev=>zR.addEventListener(ev,e=>{if(e.pointerId!==sid)return;sid=null;ar.style.opacity=0;sb.classList.remove('on');home(sb);const a=aimOf(drag(e));chargeRelease('touch',players[LP()],a.kind,a.dir)}));
   addEventListener('pointerdown',e=>{if(!cine||cine.type==='podium'||!document.body.classList.contains('touch'))return;if(e.target.closest&&e.target.closest('#tr,button,a,input'))return;cineSkip()});
+  const kb=$('skillBtn');kb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!kb.classList.contains('ready'))return;if(GUEST())netSend({t:'skill'});else useSkill(players[LP()])});
+  setInterval(()=>{if($('touch').classList.contains('hide'))return;const b=bonuses[LP()],on=!!(b&&b.active&&mode!=='demo');kb.classList.toggle('ready',on);const nm=on?PU[b.type].name:'belum ada';if($('skillName').textContent!==nm)$('skillName').textContent=nm;kb.style.background=on?'#'+PU_COL[b.type].toString(16).padStart(6,'0'):''},200);
   if(matchMedia('(pointer:coarse)').matches)$('cskip').textContent='Ketuk layar untuk lewati';
   $('podAgain').addEventListener('click',e=>{e.stopPropagation();again()});$('podHome').addEventListener('click',e=>{e.stopPropagation();(typeof toLobby==='function'?toLobby:()=>startMode('demo'))()})}
 
