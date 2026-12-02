@@ -421,7 +421,7 @@
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') hubMove(-1);
       if (e.code === 'ArrowRight' || e.code === 'KeyD') hubMove(1);
       if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Digit1') { e.preventDefault(); hubOk(false); }
-      if (e.code === 'Digit2' && hub.step === 2) hubOk(true);
+      if (e.code === 'Digit2' && hub.step === 2 && !document.body.classList.contains('phone')) hubOk(true);
       if (e.code === 'Escape' || e.code === 'Backspace') hubBack();
       return;
     }

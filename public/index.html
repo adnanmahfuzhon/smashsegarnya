@@ -207,6 +207,8 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 body.phone .mqr,body.phone .pchips,body.phone .mwave,body.phone .lbl,body.phone .ctag,body.phone .steps,body.phone #fsBtn,body.phone .mt span,body.phone .mbig span,body.phone .hint{display:none!important}
 body.phone .mside{top:max(8px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));width:min(430px,calc(100vw - 24px));max-height:calc(100vh - 16px);gap:6px}
 body.phone .mside .logo{font-size:34px}
+/* one phone = one player: no "two players on this screen" on a phone (vs computer and online only) */
+body.phone #go2p{display:none!important}body.phone #mgrid2{grid-template-columns:minmax(0,1fr)}
 body.phone .cards{gap:7px}body.phone .sc .im{aspect-ratio:16/9}body.phone .sc b{font-size:12px;padding:14px 7px 5px}body.phone .sc b small{font-size:9px}body.phone .sc{border-radius:10px;border-width:2px}
 body.phone .mbig{padding:6px 18px 6px 14px}body.phone .mbig b{font-size:24px}
 body.phone .mt{padding:6px 12px}body.phone .mt b{font-size:14px}
