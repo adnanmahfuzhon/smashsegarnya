@@ -48,6 +48,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#8fd3ff;font:15px/1.4 
 #bubs .in b{display:block;font:italic 800 clamp(16px,2vw,24px)/1.1 Rubik,Fredoka,sans-serif}
 #bubs .in small{display:block;font-weight:700;font-size:12px;opacity:.85;max-width:260px;white-space:normal}
 #bubs .bub.ico .in{padding:3px 5px 1px;border-radius:50%;border-width:2.5px}#bubs .bub.ico .in b{font-size:30px;line-height:1}#bubs .bub.ico .in b svg{display:block}body.phone #bubs .bub.ico .in b{font-size:24px}body.phone #bubs .bub.ico .in{padding:2px 4px 0}
+#bubs .in .emo{display:block;font-size:30px;line-height:1.05;font-style:normal}body.phone #bubs .in .emo{font-size:24px}
 #bubs .bub.pop .in{animation:bpop .35s cubic-bezier(.2,1.8,.4,1)}
 @keyframes bpop{0%{transform:translateX(-50%) scale(.3)}100%{transform:translateX(-50%) scale(1)}}
 
@@ -140,6 +141,22 @@ button{font:inherit;cursor:pointer;border:0}
 @media(max-width:520px){#fps{display:none}.foot{font-size:10px}.modes,.keys{grid-template-columns:minmax(0,1fr)}#board{min-width:160px}.nm{font-size:16px}}
 #touch{position:fixed;inset:0;pointer-events:none}
 #zL,#zR{position:absolute;top:max(70px,env(safe-area-inset-top,0px));bottom:0;width:50%;pointer-events:auto;touch-action:none}#zL{left:0}#zR{right:0}
+#hold{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,20,40,.62);backdrop-filter:blur(3px)}
+#hold .hcard{background:#fff;border:4px solid var(--ink);border-radius:24px;box-shadow:0 7px 0 var(--ink);padding:20px 26px;display:grid;gap:8px;justify-items:center;text-align:center;max-width:min(440px,90vw);color:var(--ink)}
+#hold .hico{font-size:40px;line-height:1}#hold b{font-size:30px}#hold p{margin:0;font-weight:700;font-size:17px;color:#d33a2c}
+#hold .hwait{display:none;font-size:14px;color:#45566c}#hold.waiting .hwait{display:block}#hold.waiting .hbtns .hb1{display:none}
+#hold .hbtns{display:flex;gap:10px;margin-top:4px}#hold .hbtns button{font:800 17px Fredoka,Rubik,sans-serif;padding:10px 20px;border-radius:999px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer}
+#hold .hb1{background:#ffe14d;color:var(--ink)}#hold .hb2{background:#fff;color:var(--ink)}#hold .hkey{color:#7a8899}body.touch #hold .hkey{display:none}
+#hold .mmspin{border-color:rgba(18,35,58,.2);border-top-color:#0a7cff}
+#emoWrap{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(max(14px,env(safe-area-inset-top,0px)) + 82px);z-index:4;pointer-events:auto}
+#emoBtn{width:50px;height:50px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-size:26px;line-height:1;box-shadow:0 3px 0 var(--ink);padding:0;touch-action:none}
+#emoBtn.on{background:#ffe14d}
+#emoFan{position:absolute;left:25px;top:25px;width:0;height:0;pointer-events:none}
+#emoFan i{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:grid;place-items:center;font-size:24px;font-style:normal;opacity:0;transform:translate(0,0) scale(.3);transition:transform .16s,opacity .12s;box-shadow:0 3px 0 rgba(18,35,58,.35);pointer-events:none}
+#emoFan i small{position:absolute;top:100%;margin-top:1px;font:700 10px Fredoka,sans-serif;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap}
+#emoFan.open i{opacity:1;pointer-events:auto}#emoFan i.sel{background:#ffe14d;transform:var(--t) scale(1.18)!important}
+body.phone #emoWrap{top:calc(max(8px,env(safe-area-inset-top,0px)) + 56px)}body.phone #emoBtn{width:42px;height:42px;font-size:22px}body.phone #emoFan{left:21px;top:21px}
+body.phone #emoFan i{width:40px;height:40px;margin:-20px 0 0 -20px;font-size:21px}
 #skillBtn{position:absolute;right:max(150px,calc(env(safe-area-inset-right,0px) + 130px));bottom:max(30px,env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;border:3px solid var(--ink);background:#c9d3de;color:var(--ink);pointer-events:auto;display:grid;place-content:center;gap:1px;line-height:1;box-shadow:0 4px 0 var(--ink);opacity:.55;filter:grayscale(1);z-index:2;touch-action:none}
 #skillBtn b{font-size:15px}#skillBtn small{font-size:30px;line-height:1;display:grid;place-items:center}#skillBtn small svg{display:block}
 #skillBtn.ready{opacity:1;filter:none;animation:skp 1s ease-in-out infinite}@keyframes skp{50%{transform:scale(1.07)}}
@@ -347,7 +364,11 @@ body.phone.isfs #fsTop{display:none}
 </div>
 <div id="net" class="hide">Menyambung ulang ke server…</div>
 
-<div id="touch" class="hide"><div id="zL"></div><div id="zR"></div><div id="stick"><div id="knob"></div></div><button id="swingBtn" class="rb">AYUN<i id="aimArr"></i></button><button id="skillBtn" type="button" class="rb"><b>SKILL</b><small id="skillName">—</small></button></div>
+<div id="hold" class="hide"><div class="hcard"><div class="hico">⏸</div><b class="rb">GAME DIJEDA</b><p id="holdWho">Kontroler terputus</p>
+  <div class="hwait"><span class="mmspin"></span>Menunggu kontroler tersambung lagi… game lanjut otomatis.</div>
+  <div class="hbtns"><button type="button" class="hb1" id="holdWait">⏳ Tunggu</button><button type="button" class="hb2" id="holdExit">✕ Keluar ke menu</button></div>
+  <small class="hkey">Enter = tunggu · Esc = keluar</small></div></div>
+<div id="touch" class="hide"><div id="zL"></div><div id="zR"></div><div id="stick"><div id="knob"></div></div><button id="swingBtn" class="rb">AYUN<i id="aimArr"></i></button><div id="emoWrap"><button id="emoBtn" type="button" aria-label="Emote">😀</button><div id="emoFan"></div></div><button id="skillBtn" type="button" class="rb"><b>SKILL</b><small id="skillName">—</small></button></div>
 
 <script src="/vendor/peerjs.min.js"></script>
 <script src="/vendor/three.min.js"></script>
@@ -747,7 +768,7 @@ function setupMascots(){players.forEach(p=>{if(p.m)scene.remove(p.m.root)});
   players[0].m=mascot(c1,0x9fdcff);players[1].m=mascot(c2,duo()?0xffd08a:0xb6ffc0);
   players.forEach(p=>{scene.add(p.m.root);p.m.root.rotation.y=p.side>0?Math.PI:0})}
 
-function startMode(m){mode=m;clearTimeout(autoT);clearTimeout(overT);players[0].ctrl=m==='demo'?'cpu':'k1';players[1].ctrl=m==='2p'?'k2':'cpu';if(m==='online'){players[0].ctrl=NET&&NET.me===1?'net':'k1';players[1].ctrl=NET&&NET.me===1?'k1':'net'}else if(m!=='demo'&&NET)netClose();if(m==='online'){onlState('off');onlMsg('')}if(m==='online'&&NET&&NET.host)netSend({e:'start',theme});SN=null;
+function startMode(m){mode=m;HOLD=null;{const h=document.getElementById('hold');if(h)h.classList.add('hide')}for(const s of[1,2])usedPh[s]=m!=='demo'&&m!=='online'&&phoneOn(s)&&(m==='2p'||s===1);clearTimeout(autoT);clearTimeout(overT);players[0].ctrl=m==='demo'?'cpu':'k1';players[1].ctrl=m==='2p'?'k2':'cpu';if(m==='online'){players[0].ctrl=NET&&NET.me===1?'net':'k1';players[1].ctrl=NET&&NET.me===1?'k1':'net'}else if(m!=='demo'&&NET)netClose();if(m==='online'){onlState('off');onlMsg('')}if(m==='online'&&NET&&NET.host)netSend({e:'start',theme});SN=null;
   bubs.forEach(b=>{b.until=0;b.el.classList.remove('on')});players.forEach(p=>{p.sad=false;p.score=0;p.games=0;p.combo=0;p.pu=null;p.dashT=0;p.dashCD=0});server=0;pointsPlayed=0;setupMascots();resetPoint();
   $('menu').classList.toggle('hide',m!=='demo');$('board').classList.toggle('hide',m==='demo');$('menuBtn').classList.toggle('hide',m==='demo');$('fsTop').classList.toggle('hide',m!=='demo');
   $('n0').textContent=m==='online'?(NET&&NET.me===0?'P1 · KAMU':'P1 · LAWAN'):'P1';$('n1').textContent=m==='online'?(NET&&NET.me===1?'P2 · KAMU':'P2 · LAWAN'):m==='2p'?'P2':'KOM';$('ch0').style.background='#0a7cff';$('ch1').style.background=m==='2p'||m==='online'?'#ff5a1f':'#1fbf5a';
@@ -925,6 +946,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if
   if(e.code==='Escape'&&mode!=='demo'){toLobby();return}
   if(mode==='demo'&&e.code==='Digit1'){initAudio();startMode('cpu');return}
   if(mode==='demo'&&e.code==='Digit2'){initAudio();startMode('2p');return}
+  if(HOLD&&e.code==='Enter'){holdWait();return}
   if(cine&&cine.type!=='podium'&&(e.code==='Space'||e.code==='Enter')){cineSkip();return}
   if(state==='over'&&e.code==='Space'){again();return}
   if(mode==='demo')return;
@@ -938,6 +960,7 @@ function reqDash(){if(mode==='demo')return;if(GUEST()){netSend({t:'dash'});retur
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();loadSfx()}catch(e){}}
 $('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('goOnl').onclick=()=>{onlMsg('');onlState('pick')};$('onlBack').onclick=onlBack;$('onlCancel').onclick=()=>{MM=null;netClose();onlMsg('');onlState('pick')};$('onlHost').onclick=()=>{initAudio();onlineHost()};$('onlMatch').onclick=()=>{initAudio();onlineMatch()};$('onlJoin').onclick=()=>{initAudio();onlineJoin()};$('onlCode').addEventListener('keydown',e=>{if(e.key==='Enter'){initAudio();onlineJoin()}});$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);addEventListener('pointerdown',musGesture);addEventListener('keydown',musGesture);addEventListener('pointerdown',phoneFull);document.addEventListener('fullscreenchange',fsCls);document.addEventListener('webkitfullscreenchange',fsCls);if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone)$('rotIos').classList.remove('hide');
+const EMO=['😜','🔥','😂','😱','👏','😎'],EMO_N=['Ledek','Semangat','Ngakak','Kaget','Tepuk','Keren'];
 const touchV={x:0,z:0};
 {const st=$('stick'),kn=$('knob'),zL=$('zL'),zR=$('zR');let id=null,cx=0,cy=0,lowT=0,armed=false,lastUp=-1e9;
   const dashFx=()=>{st.classList.remove('dashed');void st.offsetWidth;st.classList.add('dashed')};
@@ -954,6 +977,16 @@ const touchV={x:0,z:0};
   zR.addEventListener('pointermove',e=>{if(e.pointerId!==sid)return;const d=drag(e);if(d.l<16){ar.style.opacity=0;return}const L=Math.min(d.l,60);ar.style.width=L+'px';ar.style.transform=`rotate(${Math.atan2(d.dy,d.dx)}rad)`;ar.style.opacity=1;ar.dataset.k=aimOf(d).kind});
   ['pointerup','pointercancel'].forEach(ev=>zR.addEventListener(ev,e=>{if(e.pointerId!==sid)return;sid=null;ar.style.opacity=0;sb.classList.remove('on');home(sb);const a=aimOf(drag(e));chargeRelease('touch',players[LP()],a.kind,a.dir)}));
   addEventListener('pointerdown',e=>{if(!cine||cine.type==='podium'||!document.body.classList.contains('touch'))return;if(e.target.closest&&e.target.closest('#tr,button,a,input'))return;cineSkip()});
+  $('holdWait').onclick=holdWait;$('holdExit').onclick=holdExit;
+  {const eb=$('emoBtn'),fan=$('emoFan');let eid=null,sel=-1,openT=0;const R0=(document.body.classList.contains('phone')?78:92);
+    fan.innerHTML=EMO.map((e,i)=>'<i data-i="'+i+'">'+e+'<small>'+EMO_N[i]+'</small></i>').join('');const items=[...fan.children];
+    const pos=()=>{const R=document.body.classList.contains('phone')?78:92;items.forEach((it,i)=>{const st=document.body.classList.contains('phone')?50:58,x=(st+8)+i*st,y=0;it.style.setProperty('--t',`translate(${x}px,${y}px)`);it.style.transform=fan.classList.contains('open')?`translate(${x}px,${y}px)`:''})};
+    const open=v=>{fan.classList.toggle('open',v);eb.classList.toggle('on',v);pos();if(!v){sel=-1;items.forEach(x=>x.classList.remove('sel'))}};
+    const pick=(e)=>{let best=-1,bd=1e9;items.forEach((it,i)=>{const r=it.getBoundingClientRect(),d=Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2));if(d<bd){bd=d;best=i}});const r0=eb.getBoundingClientRect(),far=Math.hypot(e.clientX-(r0.left+r0.width/2),e.clientY-(r0.top+r0.height/2));sel=far>34&&bd<46?best:-1;items.forEach((x,i)=>x.classList.toggle('sel',i===sel))};
+    eb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(fan.classList.contains('open')&&performance.now()-openT>250){open(false);return}eid=e.pointerId;try{eb.setPointerCapture(eid)}catch(_){}open(true);openT=performance.now()});
+    eb.addEventListener('pointermove',e=>{if(e.pointerId===eid)pick(e)});
+    ['pointerup','pointercancel'].forEach(ev=>eb.addEventListener(ev,e=>{if(e.pointerId!==eid)return;eid=null;if(sel>=0){myEmote(sel);open(false)}else if(performance.now()-openT>400)open(false)}));
+    items.forEach((it,i)=>it.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();myEmote(i);open(false)}))}
   const kb=$('skillBtn');kb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!kb.classList.contains('ready'))return;if(GUEST())netSend({t:'skill'});else useSkill(players[LP()])});
   setInterval(()=>{if($('touch').classList.contains('hide'))return;const b=bonuses[LP()],on=!!(b&&b.active&&mode!=='demo');kb.classList.toggle('ready',on);const nm=on?b.type:'';const sn=$('skillName');if(sn.dataset.k!==nm){sn.dataset.k=nm;sn.innerHTML=on?bubIcon(b.type):'—'}kb.style.background=on?'#'+PU_COL[b.type].toString(16).padStart(6,'0'):''},200);
   if(matchMedia('(pointer:coarse)').matches)$('cskip').textContent='Ketuk layar untuk lewati';
@@ -964,7 +997,7 @@ let last=performance.now(),acc=0,fpsN=0,fpsT=0,orbit=0,T=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000,0.05);last=now;T+=dt;
   fpsN++;fpsT+=dt;if(fpsT>=0.5){$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=0;fpsT=0}
   acc+=dt;const STEP=1/120;
-  if(cine)acc=0;
+  if(cine||HOLD)acc=0;
   if(GUEST()){acc=0;guestTick(dt)}else while(acc>=STEP){acc-=STEP;stateT+=STEP;if(state!=='over')stepPlayers(STEP);stepBall(STEP);
     if(state==='point'&&stateT>(mode==='demo'?1.2:1.6)){resetPoint()}}
   if(mode!=='demo'&&!cine)recFrame();
@@ -1014,7 +1047,9 @@ function connect(){ws=new (window.SSWebSocket||WebSocket)((location.protocol==='
     if(m.t==='players'){for(const s of[1,2]){phones[s]=m.players[s];if(!phones[s])remote[s]={x:0,z:0,ready:false}}onPlayers()}
     if(m.t==='joined'){remote[m.slot].ready=false;sendPhones()}
     if(m.t==='in'){remote[m.slot].x=m.x;remote[m.slot].z=m.z}
-    if(m.t==='ready'){remote[m.slot].ready=true;remote[m.slot].auto=m.mode==='motion';onPlayers()}
+    if(m.t==='ready'){if(mode!=='demo')usedPh[m.slot]=true;remote[m.slot].ready=true;remote[m.slot].auto=m.mode==='motion';onPlayers()}
+    if(m.t==='emote'){const p=slotP(m.slot);if(p&&p.ctrl!=='cpu'){if(GUEST())netSend({t:'emote',e:m.e});else emote(p,m.e)}}
+    if(m.t==='hold'){if(m.a==='exit')holdExit();else holdWait()}
     if(m.t==='skill'){const p=slotP(m.slot);if(p&&p.ctrl!=='cpu'){if(GUEST())netSend({t:'skill'});else useSkill(p)}}
     if(m.t==='cpu'&&m.slot===1&&mode==='demo'){initAudio();startMode('cpu')}
     if(m.t==='swing'){const p=slotP(m.slot);if(p&&mode!=='demo'&&p.ctrl!=='cpu'&&(state!=='over'||cine))swing(p,m.s,m.k,m.d)}}}
@@ -1025,7 +1060,7 @@ function renderCodes(){$('code').textContent=code;$('joinhost').textContent=PLAY
   $('qr1').src='/qr.svg?c=12233a&text='+encodeURIComponent(joinURL())}
 function onPlayers(){for(const s of[1,2]){const p=phones[s];$('q'+s).classList.toggle('on',!!p);
     $('st'+s).innerHTML=!p?'Menunggu pemain…':!p.online?'<span class="bad">'+esc(p.name)+' menyambung ulang…</span>':remote[s].ready?'<span class="ok">✓ '+esc(p.name)+' siap</span>':esc(p.name)+' sedang kalibrasi…'}
-  if(mode!=='demo')return sendPhones();
+  if(mode!=='demo'){holdCheck();return sendPhones()}
   clearTimeout(autoT);
   if(phoneOn(1)&&phoneOn(2)){$('lobbymsg').textContent='Dua pemain siap! Pertandingan mulai dalam 3 detik…';autoT=setTimeout(()=>{initAudio();startMode('2p')},3000)}
   else if(phoneOn(1))$('lobbymsg').textContent='Pemain 1 siap. Pilih "Lawan Komputer" di HP, atau tunggu Pemain 2.';
@@ -1133,6 +1168,7 @@ function onNetHost(m){if(mode!=='online')return;
   else if(m.t==='dash'){if(players[1])players[1].dashReq=T}
   else if(m.t==='sw'){if(state!=='over'||cine)swing(players[1],clamp(+m.s||1,0.3,2),['slice','lob','smash'].includes(m.k)?m.k:'top',typeof m.d==='number'?clamp(m.d,-1,1):undefined)}
   else if(m.t==='skill')useSkill(players[1]);
+  else if(m.t==='emote')emote(players[1],+m.e||0);
   else if(m.t==='skip')cineSkip();
   else if(m.t==='again'){if(state==='over')startMode('online')}}
 const r3=v=>Math.round(v*1000)/1000;
@@ -1181,8 +1217,9 @@ const BUB_IC={
  jumbo:'<ellipse cx="29" cy="18" rx="13" ry="14" fill="#ffe14d"/><path d="M22 9v18M29 5v26M36 9v18M17 13h24M16 19h26M18 25h22" stroke-width="1.6" stroke-opacity=".55"/><path d="M21 30L8 44" stroke-width="6" stroke-linecap="round"/><path d="M42 36l2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#fff" stroke-width="2"/>',
  isi:'<path d="M28 3L9 27h12l-4 18 21-26H26z" fill="#ff9d1f"/>',
  jeruk:'<circle cx="24" cy="27" r="16" fill="#ff8a00"/><path d="M24 11c0-5 3-7 8-7-1 5-4 7-8 7z" fill="#1fbf5a"/><circle cx="18" cy="21" r="3.5" fill="#fff" stroke="none" opacity=".7"/><path d="M33 37l4 4M37 32l5 2" stroke-width="2.5"/>'};
-function bubIcon(k){return '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="#12233a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+(BUB_IC[k]||'')+'</svg>'}
-function bubble(p,big,sub,ms,col,ic){if(mode==='demo')return;if(HOSTON())netSend({e:'bub',i:p.i,b:big,s:sub,ms,c:col,ic});const b=bubs[p.i];const bb=b.el.querySelector('b');if(ic&&BUB_IC[ic]){bb.innerHTML=bubIcon(ic);sub=''}else bb.textContent=big;b.el.classList.toggle('ico',!!(ic&&BUB_IC[ic]));const sm=b.el.querySelector('small');sm.textContent=sub||'';sm.style.display=sub?'':'none';
+const isIc=k=>!!k&&(!!BUB_IC[k]||/^e[0-5]$/.test(k));
+function bubIcon(k){if(/^e[0-5]$/.test(k))return '<span class="emo">'+EMO[+k[1]]+'</span>';return '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="#12233a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+(BUB_IC[k]||'')+'</svg>'}
+function bubble(p,big,sub,ms,col,ic){if(mode==='demo')return;if(HOSTON())netSend({e:'bub',i:p.i,b:big,s:sub,ms,c:col,ic});const b=bubs[p.i];const bb=b.el.querySelector('b');if(isIc(ic)){bb.innerHTML=bubIcon(ic);sub=''}else bb.textContent=big;b.el.classList.toggle('ico',isIc(ic));const sm=b.el.querySelector('small');sm.textContent=sub||'';sm.style.display=sub?'':'none';
   b.el.style.setProperty('--bc',col||'#fff');b.until=T+ms/1000;b.el.classList.remove('pop');void b.el.offsetWidth;b.el.classList.add('pop','on')}
 const _bv=new THREE.Vector3();
 function updBubbles(){const w2=Math.floor(W/2);players.forEach((p,i)=>{const b=bubs[i];if(!(b.until>T)||cine||mode==='demo'){if(b.until)b.el.classList.remove('on');b.until=0;return}
@@ -1190,6 +1227,18 @@ function updBubbles(){const w2=Math.floor(W/2);players.forEach((p,i)=>{const b=b
     _bv.set(p.pos.x,p.pos.y+1.65,p.pos.z).project(cam);if(_bv.z>1){b.el.classList.remove('on');return}b.el.classList.add('on');
     b.el.style.transform='translate('+(lf+(_bv.x+1)/2*vw).toFixed(1)+'px,'+((1-_bv.y)/2*H).toFixed(1)+'px)'})}
 /* one-button skill (sensor mode): take your own bottle's skill from anywhere */
+let emoT={};
+function emote(p,e){if(!p||mode==='demo'||state==='over'&&!cine)return;e=Math.max(0,Math.min(5,e|0));if(T-(emoT[p.i]||-9)<1.2)return;emoT[p.i]=T;bubble(p,'','',1600,'#fff','e'+e)}
+function myEmote(e){if(GUEST())netSend({t:'emote',e});else emote(players[LP()],e)}
+/* a phone controller that drops mid-match pauses the game until it is back (or someone leaves) */
+let HOLD=null;const usedPh={};
+function holdCheck(){if(mode==='demo'||mode==='online')return;
+  const lost=[1,2].filter(s=>usedPh[s]&&phones[s]&&!phones[s].online&&(mode==='2p'||s===1));
+  if(lost.length&&!HOLD){HOLD={s:lost[0],asked:true};showHold()}else if(!lost.length&&HOLD){HOLD=null;$('hold').classList.add('hide');showBanner('LANJUT!','Kontroler tersambung lagi',900);sendPhones()}else if(HOLD)showHold()}
+function showHold(){if(!HOLD)return;const nm=phones[HOLD.s]&&phones[HOLD.s].name||('P'+HOLD.s);$('holdWho').textContent='Kontroler '+(mode==='2p'?'P'+HOLD.s+' ('+nm+')':nm)+' terputus';
+  $('hold').classList.remove('hide');$('hold').classList.toggle('waiting',!HOLD.asked);for(const s of[1,2])if(s!==HOLD.s&&phones[s]&&phones[s].online)toPlayer(s,{t:'hold',on:true,asked:HOLD.asked})}
+function holdWait(){if(!HOLD)return;HOLD.asked=false;showHold()}
+function holdExit(){HOLD=null;$('hold').classList.add('hide');for(const s of[1,2])if(phones[s])toPlayer(s,{t:'hold',on:false});toLobby()}
 function useSkill(p){const b=bonuses[p.i];if(b&&b.active&&(state==='rally'||state==='serve')&&!cine&&mode!=='demo')grant(p,b)}
 
 /* ---------- cinematics: intro VS, instant replay, podium ---------- */

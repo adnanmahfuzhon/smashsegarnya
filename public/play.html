@@ -118,6 +118,19 @@ body.pad .zlab{position:absolute;top:30%;font:700 13px "Fredoka",Arial,sans-seri
 @keyframes rotph{0%,20%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 #rotPad b{display:block;font-size:22px;margin-bottom:6px}
 @media (orientation:portrait){body.pad.inctrl #rotPad{display:grid}}
+/* emote: hold the round button and drag onto an emote (or tap it, then tap an emote) */
+#emoWrap{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 40px);z-index:6}
+body.motion #emoWrap{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:auto;right:max(14px,env(safe-area-inset-right))}
+#emoBtn{width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-size:25px;line-height:1;box-shadow:0 3px 0 var(--ink);padding:0;touch-action:none}
+#emoBtn.on{background:#ffe14d}
+#emoFan{position:absolute;left:24px;top:24px;width:0;height:0;pointer-events:none}
+#emoFan i{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:grid;place-items:center;font-size:25px;font-style:normal;opacity:0;transition:transform .16s,opacity .12s;box-shadow:0 3px 0 rgba(18,35,58,.35);pointer-events:none}
+#emoFan i small{position:absolute;top:100%;margin-top:1px;font:700 11px "Fredoka",sans-serif;color:var(--ink);white-space:nowrap}
+#emoFan.open i{opacity:1;pointer-events:auto}#emoFan i.sel{background:#ffe14d;transform:var(--t) scale(1.18)!important}
+#emoToast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);font-size:64px;opacity:0;pointer-events:none;z-index:7;transition:transform .25s,opacity .25s}#emoToast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#holdP{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#12233acc;padding:20px}
+#holdP .card{padding:18px 22px;display:grid;gap:8px;text-align:center;max-width:420px}#holdP b{font-size:26px}#holdP p{margin:0;font-weight:700;color:var(--bad)}
+#holdP .row{display:flex;gap:10px;justify-content:center}#holdP .btn{font-size:17px;padding:9px 16px}#holdP .wt{display:none;font-size:14px;color:#4d6378}#holdP.waiting .wt{display:block}#holdP.waiting #hpWait{display:none}
 /* calibration guide: hand holding the phone like a racket handle + the swing path */
 .calfig{width:min(300px,86vw);height:auto;justify-self:center;background:linear-gradient(#eaf6ff,#fff);border:3px solid var(--ink);border-radius:18px;overflow:hidden}
 .calfig .path{fill:none;stroke:var(--pc);stroke-width:5;stroke-linecap:round;stroke-dasharray:3 12;opacity:0;animation:cfDash 1s linear infinite}
@@ -237,6 +250,8 @@ body.pad .zlab{position:absolute;top:30%;font:700 13px "Fredoka",Arial,sans-seri
 </div>
 
 <div id="rotPad"><div><div class="rph"></div><b>Putar HP ke posisi miring</b>Kontroler dipakai landscape, seperti stik game</div></div>
+<div id="emoWrap" hidden><button id="emoBtn" type="button" aria-label="Emote">😀</button><div id="emoFan"></div></div><div id="emoToast"></div>
+<div id="holdP" hidden><div class="card"><b class="rb">⏸ GAME DIJEDA</b><p>Kontroler lawan terputus</p><div class="wt">Menunggu lawan tersambung lagi… game lanjut otomatis.</div><div class="row"><button class="btn" type="button" id="hpWait">⏳ Tunggu</button><button class="btn ghost" type="button" id="hpExit">✕ Keluar</button></div></div></div>
 <div id="recon" class="over" hidden><div><div class="big">Menyambung ulang…</div>Tunggu sebentar, jangan tutup halaman ini</div></div>
 <div id="done" class="over" hidden><div class="card panel"><h2 class="title rb" style="font-size:32px" id="doneT">Terima kasih!</h2><div id="donemsg">Terima kasih sudah main!</div><button class="btn" type="button" id="again">Main lagi</button></div></div>
 
@@ -254,7 +269,7 @@ if (code) { $('jcode').value = code; $('codewrap').hidden = true; }
 if (wantSlot === 1 || wantSlot === 2) { $('slotlabel').hidden = false; $('slotlabel').firstElementChild.textContent = 'PEMAIN ' + wantSlot; setColor(wantSlot); }
 $('jname').value = store.get('ssName') || '';
 function setColor(s) { const r = document.documentElement.style; r.setProperty('--pc', s === 2 ? '#ff5a1f' : '#0a7cff'); r.setProperty('--pcl', s === 2 ? '#ffd08a' : '#9fdcff'); }
-function show(id) { for (const k of ['join', 'sensor', 'calib', 'ctrl']) $(k).hidden = k !== id; document.body.classList.toggle('inctrl', id === 'ctrl'); }
+function show(id) { for (const k of ['join', 'sensor', 'calib', 'ctrl']) $(k).hidden = k !== id; $('emoWrap').hidden = id !== 'ctrl'; if (id !== 'ctrl') $('holdP').hidden = true; document.body.classList.toggle('inctrl', id === 'ctrl'); }
 function sendWS(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
 /* ===== network ===== */
@@ -280,6 +295,7 @@ function connect() {
     }
     if (m.t === 'state') render(m);
     if (m.t === 'buzz') vib(m.p);
+    if (m.t === 'hold') { $('holdP').hidden = !m.on; $('holdP').classList.toggle('waiting', !m.asked); if (m.on) vib([80, 60, 80]); }
     if (m.t === 'result') {
       $('doneT').textContent = m.win ? 'Kamu menang!' : 'Pertandingan selesai';
       $('donemsg').textContent = (m.win ? 'Keren! ' : 'Hampir! ') + `Skor game ${m.gm} – ${m.go}. Terima kasih sudah main!`;
@@ -584,6 +600,21 @@ $('sensBtn').onclick = async () => {
     sensorOn = true; mode = 'motion'; startCalib();
   }, 900);
 };
+/* ===== emote ===== */
+{ const EMO = ['😜', '🔥', '😂', '😱', '👏', '😎'], EMO_N = ['Ledek', 'Semangat', 'Ngakak', 'Kaget', 'Tepuk', 'Keren'];
+  const eb = $('emoBtn'), fan = $('emoFan'); let eid = null, sel = -1, openT = 0, lastE = 0;
+  fan.innerHTML = EMO.map((e, i) => `<i data-i="${i}">${e}<small>${EMO_N[i]}</small></i>`).join(''); const items = [...fan.children];
+  const send = (i) => { const now = performance.now(); if (now - lastE < 1200) return; lastE = now; sendWS({ t: 'emote', e: i }); vib(20); const t = $('emoToast'); t.textContent = EMO[i]; t.classList.add('on'); clearTimeout(send.to); send.to = setTimeout(() => t.classList.remove('on'), 700); };
+  const pos = () => { const up = document.body.classList.contains('motion'); items.forEach((it, i) => { const x = up ? 0 : 64 + i * 56, y = up ? -(64 + i * 56) : 0; it.style.setProperty('--t', `translate(${x}px,${y}px)`); it.style.transform = fan.classList.contains('open') ? `translate(${x}px,${y}px)` : ''; }); };
+  const open = (v) => { fan.classList.toggle('open', v); eb.classList.toggle('on', v); pos(); if (!v) { sel = -1; items.forEach(x => x.classList.remove('sel')); } };
+  const pick = (e) => { let best = -1, bd = 1e9; items.forEach((it, i) => { const r = it.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (d < bd) { bd = d; best = i; } }); const r0 = eb.getBoundingClientRect(), far = Math.hypot(e.clientX - (r0.left + r0.width / 2), e.clientY - (r0.top + r0.height / 2)); sel = far > 34 && bd < 48 ? best : -1; items.forEach((x, i) => x.classList.toggle('sel', i === sel)); };
+  eb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (fan.classList.contains('open') && performance.now() - openT > 250) { open(false); return; } eid = e.pointerId; try { eb.setPointerCapture(eid); } catch {} open(true); openT = performance.now(); });
+  eb.addEventListener('pointermove', (e) => { if (e.pointerId === eid) pick(e); });
+  for (const ev of ['pointerup', 'pointercancel']) eb.addEventListener(ev, (e) => { if (e.pointerId !== eid) return; eid = null; if (sel >= 0) { send(sel); open(false); } else if (performance.now() - openT > 400) open(false); });
+  items.forEach((it, i) => it.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); send(i); open(false); }));
+  $('hpWait').onclick = () => { sendWS({ t: 'hold', a: 'wait' }); $('holdP').classList.add('waiting'); };
+  $('hpExit').onclick = () => { sendWS({ t: 'hold', a: 'exit' }); $('holdP').hidden = true; };
+}
 $('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; goFull(); finishSetup(); };
 $('skipCal').onclick = () => { rec = null; let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; if (c.normR) { normR = c.normR; normA = c.normA; } } calib = null; finishSetup(); };
 function finishSetup() {

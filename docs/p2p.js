@@ -91,6 +91,8 @@
         if (m.t === 'ready') return this._emit({ t: 'ready', slot, sensor: !!m.sensor, mode: m.mode === 'motion' ? 'motion' : 'pad' });
         if (m.t === 'skill') return this._emit({ t: 'skill', slot });
         if (m.t === 'cpu') return this._emit({ t: 'cpu', slot });
+        if (m.t === 'emote') return this._emit({ t: 'emote', slot, e: Math.max(0, Math.min(5, Math.floor(Number(m.e) || 0))) });
+        if (m.t === 'hold') return this._emit({ t: 'hold', slot, a: m.a === 'exit' ? 'exit' : 'wait' });
         if (m.t === 'leave') { R.players[slot] = null; this._players(); }
       });
       conn.on('close', () => {
