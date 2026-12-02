@@ -98,14 +98,16 @@ const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch
 
 function connect(join) {
   ws = new (window.SSWebSocket || WebSocket)((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-  ws.onopen = () => { if (join) ws.send(JSON.stringify({ t: 'join', code: join.code, name: join.name, token })); };
+  ws.onopen = () => { if (join) { let sl = 0; try { sl = Number(sessionStorage.getItem('sportSlot')) || 0; } catch (e) {} ws.send(JSON.stringify({ t: 'join', code: join.code, name: join.name, token, slot: sl })); } };
   ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
   ws.onclose = () => { if (slot) setTimeout(() => connect({ code, name: $('jname').value }), 1200); };
 }
 function onMsg(m) {
   if (m.t === 'error') { $('jerr').textContent = m.text || 'Tidak bisa gabung.'; slot = 0; return; }
   if (m.t === 'joined') {
-    slot = m.slot; token = m.token; code = m.code; try { sessionStorage.setItem('sportTok', token); } catch (e) {}
+    slot = m.slot; token = m.token; code = m.code;
+    // the same token lets the tennis phone page (play.html) rejoin this room without scanning again
+    try { sessionStorage.setItem('sportTok', token); sessionStorage.setItem('sportSlot', String(slot)); sessionStorage.setItem('ssTok_' + code, token); sessionStorage.setItem('ssSlot_' + code, String(slot)); sessionStorage.setItem('ssName', m.name || ''); } catch (e) {}
     document.body.classList.toggle('p2', slot === 2); $('who').textContent = 'P' + slot + ' · ' + m.name; $('rcode').textContent = code;
     $('sJoin').classList.add('hide'); $('sMain').classList.remove('hide');
     send({ k: 'hello' }); return;
@@ -135,12 +137,17 @@ function render(m) {
     if (m.pick) {
       V.innerHTML = `<div class="note">${m.step === 2 ? 'Pilih arena ' + esc(m.sport) : 'Pilih olahraga'}</div>${card}
         <div class="nav"><button class="btn ghost arr" data-n="l">◀</button><button class="btn yel go" data-n="ok">${m.step === 2 ? 'MAIN' : 'PILIH'}</button><button class="btn ghost arr" data-n="r">▶</button></div>
-        ${m.step === 2 ? `<div class="row"><button class="btn ghost" data-n="back">← Ganti olahraga</button>${m.sport === 'BOWLING' ? '<button class="btn" data-n="two">2 PEMAIN</button>' : ''}</div>` : ''}`;
+        ${m.step === 2 ? `<div class="row"><button class="btn ghost" data-n="back">← Ganti olahraga</button><button class="btn" data-n="two">2 PEMAIN</button></div>` : ''}`;
       V.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { send({ k: 'nav', d: b.dataset.n }); buzz(12); });
     } else { V.innerHTML = `<div class="note">P1 sedang memilih ${m.step === 2 ? 'arena' : 'olahraga'}…</div>${card}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); }
     return;
   }
-  if (m.v === 'tennis') { V.innerHTML = `<div class="card panel"><h2 class="rb" style="margin:0">Tenis dimulai!</h2><div class="note">Smash Segar punya QR sendiri. Scan QR baru di pojok kiri bawah layar besar untuk jadi raket.</div></div>`; return; }
+  if (m.v === 'tennis') {
+    V.innerHTML = `<div class="card panel"><h2 class="rb" style="margin:0">Tenis dimulai!</h2><div class="note">HP-mu sedang berubah jadi raket…</div></div>`;
+    if (ws) { ws.onclose = null; }
+    setTimeout(() => { location.href = (window.SS_P2P ? 'play.html' : '/play') + '?r=' + code + '&h=1'; }, 150);
+    return;
+  }
   if (m.v === 'wait') { V.innerHTML = `<div class="note">${m.rolling ? 'Bola sedang menggelinding…' : 'Giliran ' + esc(m.cur) + ' · Frame ' + m.frame}</div>${scoreHTML(m.sc)}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); return; }
   if (m.v === 'over') {
     V.innerHTML = `<h2 class="rb" style="margin:0;font-size:32px">Selesai!</h2>${scoreHTML(m.sc)}${m.host ? '<div class="row"><button class="btn yel go" data-x="again">Main lagi</button><button class="btn ghost" data-x="hub">Ganti olahraga</button></div>' : '<div class="note">Menunggu P1 memilih main lagi…</div>'}${emoHTML()}`;

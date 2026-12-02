@@ -58,6 +58,8 @@
     pop() { tone(880, 0.08, 0.06, 'sine'); },
     skill() { [660, 880, 1175].forEach((f, i) => tone(f, 0.18, 0.1, 'sine', i * 0.07)); }
   };
+  const sfx0 = Object.assign({}, sfx);
+  for (const k of Object.keys(sfx)) sfx[k] = (...a) => { sfx0[k](...a); nfx('sfx', k, a); };
   function setMusic(on) { musicOn = on; store.set('sportMusic', on ? '1' : '0'); $('musBtn').textContent = on ? '🔊 Musik' : '🔇 Musik'; if (on) music.play().catch(() => {}); else music.pause(); }
   $('musBtn').onclick = () => setMusic(!musicOn); setMusic(musicOn);
   function fullscreen() { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => {})).call(d.documentElement); else (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
@@ -68,7 +70,7 @@
   const players = { 1: null, 2: null };
   function connect() {
     ws = new (window.SSWebSocket || WebSocket)((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-    ws.onopen = () => { wsRetry = 0; let c = null; try { c = sessionStorage.getItem('sportRoom'); } catch (e) {} ws.send(JSON.stringify({ t: 'host', code: c })); };
+    ws.onopen = () => { wsRetry = 0; let c = null; try { c = sessionStorage.getItem('ssCode') || sessionStorage.getItem('sportRoom'); } catch (e) {} ws.send(JSON.stringify({ t: 'host', code: c })); };
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onNet(m); };
     ws.onclose = () => { setTimeout(connect, Math.min(8000, 800 * ++wsRetry)); };
   }
@@ -77,7 +79,7 @@
   const REMOTE_BASE = P2P ? new URL('remote.html', location.href).href : location.origin + '/remote';
   function onNet(m) {
     if (m.t === 'room') {
-      roomCode = m.code; try { sessionStorage.setItem('sportRoom', m.code); } catch (e) {}
+      roomCode = m.code; try { sessionStorage.setItem('sportRoom', m.code); sessionStorage.setItem('ssCode', m.code); } catch (e) {}
       $('code').textContent = m.code; $('joinhost').textContent = P2P ? new URL('remote.html', location.href).host + '/remote.html' : location.host + '/remote';
       const url = REMOTE_BASE + '?c=' + m.code;
       $('qr1').src = P2P ? (window.ssQR ? ssQR(url, '#12233a') : '') : '/qr.svg?c=12233a&text=' + encodeURIComponent(url);
@@ -96,7 +98,7 @@
   function sport() { return SPORTS[hub.sel]; }
   function renderHub() {
     const sp = sport(), two = hub.step === 2;
-    $('step2').classList.toggle('hide', !two); $('mgrid1').classList.toggle('hide', two); $('mgrid2').classList.toggle('hide', !(two && sp.k === 'bowling'));
+    $('step2').classList.toggle('hide', !two); $('mgrid1').classList.toggle('hide', two); $('mgrid2').classList.toggle('hide', !two); $('go2pSub').textContent = sp.k === 'tenis' ? 'Layar kiri-kanan · tekan 2' : 'Bergantian di lorong yang sama · tekan 2';
     $('clbl').textContent = two ? 'PILIH ' + sp.step.toUpperCase() : 'PILIH OLAHRAGA';
     $('s2name').textContent = sp.name; $('s2lbl').textContent = '2 ' + sp.step;
     const items = two ? sp.themes.map((t) => ({ k: t.k, name: t.name.toUpperCase(), sub: sp.game, img: t.img, on: hub.th[sp.k] === t.k }))
@@ -104,7 +106,7 @@
     $('cards').innerHTML = items.map((it, i) => `<button class="sc${it.on ? ' on' : ''}${it.soon ? ' soon' : ''}" type="button" data-i="${i}">${it.soon ? '<span class="im"><span>?</span></span>' : `<span class="im" style="background-image:url(${it.img})"></span>`}${it.isNew ? '<span class="new">BARU!</span>' : ''}<b>${it.name}<small>${it.sub}</small></b></button>`).join('');
     $('cards').querySelectorAll('.sc').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; if (two) { hub.th[sp.k] = sp.themes[i].k; applyBg(); renderHub(); } else if (!SPORTS[i].soon) { hub.sel = i; store.set('sportSel', SPORTS[i].k); applyBg(); renderHub(); } }; });
     const th = two ? sp.themes.find((t) => t.k === hub.th[sp.k]) : null;
-    $('goSub').textContent = sp.soon ? 'Segera hadir' : two ? (sp.k === 'bowling' ? 'Lawan komputer · ' : '') + th.name + ' · tekan Enter' : sp.name.charAt(0) + sp.name.slice(1).toLowerCase() + ' · ' + sp.game + ' · tekan Enter';
+    $('goSub').textContent = sp.soon ? 'Segera hadir' : two ? 'Lawan komputer · ' + th.name + ' · tekan Enter' : sp.name.charAt(0) + sp.name.slice(1).toLowerCase() + ' · ' + sp.game + ' · tekan Enter';
     $('ctagB').textContent = sp.tag || 'SEGERA HADIR'; $('ctagB').style.background = sp.col || '#8aa0b3';
     $('ctagS').textContent = two && th ? sp.step + ' ' + th.name : sp.info || 'Olahraga baru sedang disiapkan';
     pushViews();
@@ -122,15 +124,23 @@
   function hubOk(two) {
     const sp = sport(); if (sp.soon) return;
     if (hub.step === 1) { hub.step = 2; sfx.pop(); renderHub(); return; }
-    if (sp.k === 'tenis') { store.set('ssTheme', hub.th.tenis); for (const s of [1, 2]) toPhone(s, { t: 'v', v: 'tennis' }); setTimeout(() => { location.href = TENNIS_URL; }, 250); return; }
+    if (sp.k === 'tenis') { goTennis(two ? '2p' : 'cpu'); return; }
     store.set('bowlTheme', hub.th.bowling);
     startGame(two ? 2 : (online(2) ? 2 : 1));
   }
-  function hubBack() { if ($('how') && !$('how').classList.contains('hide')) { $('how').classList.add('hide'); return; } if (hub.step === 2) { hub.step = 1; renderHub(); } }
+  function goTennis(kind, code) {
+    store.set('ssTheme', hub.th.tenis);
+    const ph = [1, 2].filter(online).join('');
+    for (const s of [1, 2]) if (online(s)) toPhone(s, { t: 'v', v: 'tennis' });
+    const url = TENNIS_URL + '?sport=' + kind + (ph ? '&p=' + ph : '') + (code ? '&c=' + code : '');
+    setTimeout(() => { location.href = url; }, ph ? 300 : 0);
+  }
+  function hubBack() { if (!$('onl').classList.contains('hide')) { onlBack(); return; } if ($('how') && !$('how').classList.contains('hide')) { $('how').classList.add('hide'); return; } if (hub.step === 2) { hub.step = 1; renderHub(); } }
   $('goMain').onclick = () => hubOk(false); $('go2p').onclick = () => hubOk(true); $('backBtn').onclick = hubBack;
   $('howBtn').onclick = () => $('how').classList.remove('hide'); $('howClose').onclick = () => $('how').classList.add('hide');
 
   function showHub() {
+    if (netRole >= 0 || NETB.live) NETB.close(); netRole = -1; onlState('off'); onlMsg('');
     mode = 'hub'; game = null; $('menu').classList.remove('hide'); $('hud').classList.add('hide'); $('ov').classList.add('hide'); $('cut').classList.add('hide'); $('menuBtn').classList.add('hide');
     B.clearFx(); B.showAim(null, false); B.setViewShift(innerWidth > 820 ? 0.2 : 0); applyBg(); demo.reset(); renderHub();
   }
@@ -152,19 +162,23 @@
   let game = null;
   const FRUIT_OF = { 1: 'jeruk', 2: 'stroberi', cpu: 'apel' };
   const SKILLS = { jumbo: { name: 'BOLA JUMBO', sub: 'Bola jadi besar, lebih banyak pin kena' }, guide: { name: 'JALUR PEMANDU', sub: 'Garis bidik sampai pin, bola sedikit dibantu' }, wave: { name: 'OMBAK SEGAR', sub: 'Ombak ikut menjatuhkan pin yang tersisa' } };
-  function startGame(n) {
-    const ps = [{ key: 1, name: online(1) ? players[1].name : 'P1 · Biru', slot: 1, cpu: false }];
-    if (n === 2) ps.push({ key: 2, name: online(2) ? players[2].name : 'P2 · Oranye', slot: 2, cpu: false });
-    else ps.push({ key: 'cpu', name: 'Komputer', slot: 0, cpu: true });
-    game = { players: ps.map((p) => Object.assign(p, { rolls: [], skill: null, armed: false, streak: 0, fruit: FRUIT_OF[p.key] })), cur: 0, state: 'intro', t: 0, standing: [], pins: null, ball: null, posX: 0, aimA: 0, timer: THROW_T, random: S.rng(Date.now() % 100000), charge: -1 };
+  function startGame(n, onl) {
+    let ps;
+    if (onl) ps = [{ key: 1, name: myName() || 'Pemain Biru', slot: 1, cpu: false }, { key: 2, name: oppName || 'Pemain Oranye', slot: 0, cpu: false, net: true }];
+    else {
+      ps = [{ key: 1, name: online(1) ? players[1].name : 'P1 · Biru', slot: 1, cpu: false }];
+      if (n === 2) ps.push({ key: 2, name: online(2) ? players[2].name : 'P2 · Oranye', slot: 2, cpu: false });
+      else ps.push({ key: 'cpu', name: 'Komputer', slot: 0, cpu: true });
+    }
+    game = { players: ps.map((p) => Object.assign(p, { rolls: [], skill: null, armed: false, streak: 0, fruit: FRUIT_OF[p.key] })), cur: 0, state: 'intro', t: 0, standing: [], pins: null, ball: null, posX: 0, aimA: 0, timer: THROW_T, random: S.rng(Date.now() % 100000), charge: -1, online: !!onl, tn: 0 };
     mode = 'game'; B.setTheme(hub.th.bowling); B.setViewShift(0);
-    $('menu').classList.add('hide'); $('tbg').classList.add('off'); $('hud').classList.remove('hide'); $('menuBtn').classList.remove('hide');
+    $('menu').classList.add('hide'); onlState('off'); $('tbg').classList.add('off'); $('hud').classList.remove('hide'); $('menuBtn').classList.remove('hide');
     showIntro();
   }
   function showIntro() {
     const [a, b] = game.players; game.state = 'intro'; game.t = 2.4;
     $('ov').innerHTML = `<div class="vs"><div class="side"><div>${dropSVG(a.key, 'yay')}</div><b>${esc(a.name)}</b></div><div class="x">VS</div><div class="side ${b.key === 2 ? 'p2' : 'cpu'}"><div>${dropSVG(b.key, 'happy')}</div><b>${esc(b.name)}</b></div></div>`;
-    $('ov').classList.remove('hide'); sfx.spare(); renderScore(); pushViews();
+    $('ov').classList.remove('hide'); sfx0.spare(); renderScore(); pushViews(); nfx('intro');
   }
   const curP = () => game.players[game.cur];
   const VIS = 1.3; // the ball is drawn a little bigger than its physics size so it reads well on screen
@@ -173,7 +187,7 @@
     const p = curP(), pos = S.position(p.rolls, FRAMES);
     if (fresh || pos.ball === 0) game.standing = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     game.pins = S.newRack(game.standing); B.rack(game.pins);
-    game.ball = null; game.state = 'aim'; game.timer = THROW_T; game.posX = 0; game.aimA = 0; game.charge = -1; game.cpuT = rnd(1.4, 2.4);
+    game.ball = null; game.state = 'aim'; game.tn++; game.timer = THROW_T; game.posX = 0; game.aimA = 0; game.charge = -1; game.cpuT = rnd(1.4, 2.4);
     B.clearFx(); B.setFruit(p.fruit); B.placeBall(0, 0, 0, vr(p), 0);
     B.setCam(0, 0.85, 2.6, 0, 0, -9, false); $('hud').classList.remove('hide');
     renderScore(); renderCard(); updateHint(); pushViews();
@@ -185,6 +199,7 @@
   }
   function doThrow(power, ang, curve) {
     if (!game || game.state !== 'aim') return;
+    if (game.guest) { if (game.cur === 1) { NETB.send({ t: 'throw', p: power, a: ang, c: curve, x: game.posX, aa: game.aimA }); game.state = 'sent'; B.showAim(null, false); $('pow').classList.add('hide'); } return; }
     const p = curP(); const jumbo = p.armed && p.skill === 'jumbo', guide = p.armed && p.skill === 'guide';
     game.usedSkill = p.armed ? p.skill : null; if (p.armed) { p.skill = null; p.armed = false; }
     game.ball = S.newBall({ x: game.posX, a: clamp(game.aimA + ang, -0.09, 0.09), v: 4.6 + clamp(power, 0, 1.15) * 5, s: clamp(curve, -1, 1), jumbo, guide, tx: 0.06 });
@@ -233,8 +248,8 @@
       <div class="sb bd" id="sbRes"></div>
       <div class="row"><button class="go" type="button" id="again">Main lagi</button><button type="button" id="toHub">Ganti olahraga</button></div></div>`;
     $('sbRes').innerHTML = scoreTable(true); $('hud').classList.add('hide');
-    $('ov').classList.remove('hide'); $('again').onclick = () => startGame(game.players[1].cpu ? 1 : 2); $('toHub').onclick = showHub;
-    B.confettiRain(); sfx.strike(); pushViews();
+    $('ov').classList.remove('hide'); $('again').onclick = playAgain; $('toHub').onclick = showHub;
+    B.confettiRain(); sfx0.strike(); pushViews(); nfx('fin');
   }
 
   /* ---------- HUD ---------- */
@@ -260,12 +275,14 @@
   }
   function updateHint() {
     if (!game) return; const p = curP(); let h = '';
-    if (game.state === 'aim') h = p.cpu ? 'Komputer sedang membidik…' : (p.slot && online(p.slot) ? 'Lempar dari HP-mu, atau seret' : 'Seret') + ' bola ke kiri/kanan, lalu usap ke atas untuk melempar' + (p.skill ? ' · tekan SKILL dulu' : '');
+    if (game.state === 'aim') h = p.cpu ? 'Komputer sedang membidik…' : p.net ? p.name + ' sedang membidik…' : (p.slot && online(p.slot) ? 'Lempar dari HP-mu, atau seret' : 'Seret') + ' bola ke kiri/kanan, lalu usap ke atas untuk melempar' + (p.skill ? ' · tekan SKILL dulu' : '');
     $('hint').textContent = h; $('hint').classList.toggle('hide', !h);
   }
-  function toast(t, s) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); $('toasts').appendChild(d); setTimeout(() => d.remove(), 2200); }
-  function bigCall(t, s) { const d = document.createElement('div'); d.className = 'call'; d.innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); $('toasts').appendChild(d); setTimeout(() => d.remove(), 1400); }
+  function playAgain() { if (!game) return; if (game.guest) { NETB.send({ t: 'again' }); $('again').textContent = 'Menunggu lawan…'; return; } startGame(game.players[1].cpu ? 1 : 2, game.online); }
+  function toast(t, s) { nfx('toast', t, s); const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); $('toasts').appendChild(d); setTimeout(() => d.remove(), 2200); }
+  function bigCall(t, s) { nfx('call', t, s); const d = document.createElement('div'); d.className = 'call'; d.innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); $('toasts').appendChild(d); setTimeout(() => d.remove(), 1400); }
   function strikeCut(word, p, done) {
+    nfx('cut', word, game.players.indexOf(p));
     game.state = 'call'; B.confettiRain();
     const pins = Array.from({ length: 10 }, (_, i) => `<svg class="pinf" viewBox="0 0 20 50" style="left:${46 + (i % 5) * 2}%;top:46%;--dx:${(Math.random() - 0.5) * 900}px;--dy:${-200 - Math.random() * 400}px;--r:${(Math.random() - 0.5) * 900}deg"><path d="M7 2h6v6c0 3 5 6 5 14v22c0 3-2 4-4 4H6c-2 0-4-1-4-4V22c0-8 5-11 5-14z" fill="${i === 4 ? '#ffb3cf' : '#eaf8ff'}" stroke="#12233a" stroke-width="2"/><rect x="6.5" y=".5" width="7" height="5" rx="1.5" fill="${i === 4 ? '#ff5a1f' : '#0a7cff'}" stroke="#12233a" stroke-width="1.5"/></svg>`).join('');
     $('cut').innerHTML = `<div class="bg"></div><div class="panel"></div>${dropSVG(p.key, 'yay', 'm l')}${dropSVG(p.key, 'yay', 'm r')}${pins}<div class="word">${esc(word)}</div><div class="who ${p.key === 2 ? 'p2' : p.cpu ? 'cpu' : ''}">${esc(p.name)}</div>`;
@@ -276,18 +293,22 @@
     game.state = 'wipe'; const p = game.players[game.cur];
     bigCall('GILIRAN', p.name); setTimeout(done, 1100);
   }
-  function emote(slot, e) {
+  function emote(slot, e, name) {
+    if (name == null && game && game.online) { const p = game.players.find((q) => q.slot === slot); if (p) { name = p.name; slot = p.key; nfx('emo', p.key, e, p.name); } }
     const icons = ['❤️', '😆', '🔥', '🍊']; const d = document.createElement('div'); d.className = 'emo' + (slot === 2 ? ' p2' : '');
     d.style.setProperty('--dx', (Math.random() - 0.5) * 120 + 'px'); d.style.right = 130 + Math.random() * 60 + 'px';
-    d.innerHTML = icons[e % 4] + `<small>${esc(players[slot] ? players[slot].name : 'P' + slot)}</small>`; $('emos').appendChild(d); setTimeout(() => d.remove(), 2700);
+    d.innerHTML = icons[e % 4] + `<small>${esc(name != null ? name : players[slot] ? players[slot].name : 'P' + slot)}</small>`; $('emos').appendChild(d); setTimeout(() => d.remove(), 2700);
   }
-  function useSkill() { if (!game || game.state !== 'aim') return; const p = curP(); if (!p.skill) return; p.armed = !p.armed; if (p.armed) sfx.skill(); B.placeBall(game.posX, 0, 0, vr(p), 0); renderCard(); pushViews(); }
+  function useSkill() { if (!game || game.state !== 'aim') return; const p = curP(); if (!p.skill) return;
+    if (game.guest) { if (game.cur === 1) NETB.send({ t: 'skill' }); return; } p.armed = !p.armed; if (p.armed) sfx.skill(); B.placeBall(game.posX, 0, 0, vr(p), 0); renderCard(); pushViews(); }
   $('skBtn').onclick = useSkill;
   $('menuBtn').onclick = () => { if (mode === 'game') showHub(); };
+  const mine = (p) => !!p && !p.cpu && !p.net;
 
   /* ---------- phones ---------- */
   function pushViews() {
     for (const s of [1, 2]) { if (!online(s)) continue; toPhone(s, viewFor(s)); }
+    if (game && game.online && netRole === 0) NETB.send({ e: 'g', g: gState() });
   }
   function viewFor(s) {
     if (mode === 'hub') {
@@ -313,7 +334,7 @@
       return;
     }
     if (!game) return;
-    if (d.k === 'again' && game.state === 'over' && slot === 1) { startGame(game.players[1].cpu ? 1 : 2); return; }
+    if (d.k === 'again' && game.state === 'over' && slot === 1) { playAgain(); return; }
     if (d.k === 'hub' && slot === 1) { showHub(); return; }
     const p = curP(); if (p.slot !== slot || game.state !== 'aim') return;
     if (d.k === 'pos') { game.posX = clamp(d.x, -1, 1) * 0.42; }
@@ -325,7 +346,7 @@
   let drag = null;
   const canvas = $('c');
   canvas.addEventListener('pointerdown', (e) => {
-    if (mode !== 'game' || !game || game.state !== 'aim' || curP().cpu) return;
+    if (mode !== 'game' || !game || game.state !== 'aim' || !mine(curP())) return;
     drag = { pts: [[e.clientX, e.clientY, performance.now()]], x0: game.posX }; canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -357,6 +378,7 @@
     keys[e.code] = true;
     if (e.code === 'KeyF') fullscreen();
     if (mode === 'hub') {
+      if (!$('onl').classList.contains('hide')) { if (e.code === 'Escape') onlBack(); return; }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') hubMove(-1);
       if (e.code === 'ArrowRight' || e.code === 'KeyD') hubMove(1);
       if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Digit1') { e.preventDefault(); hubOk(false); }
@@ -366,8 +388,8 @@
     }
     if (e.code === 'Escape') { showHub(); return; }
     if (!game) return;
-    if (game.state === 'over' && (e.code === 'Enter' || e.code === 'Space')) { startGame(game.players[1].cpu ? 1 : 2); return; }
-    if (game.state !== 'aim' || curP().cpu) return;
+    if (game.state === 'over' && (e.code === 'Enter' || e.code === 'Space')) { playAgain(); return; }
+    if (game.state !== 'aim' || !mine(curP())) return;
     if (e.code === 'KeyS') useSkill();
     if (e.code === 'Space' && game.charge < 0) { e.preventDefault(); game.charge = 0; $('pow').classList.remove('hide'); }
   });
@@ -380,18 +402,13 @@
   function update(dt) {
     if (mode === 'hub') { if (sport().k !== 'tenis') demo.update(dt); return; }
     if (!game) return;
+    if (game.guest) { guestUpdate(dt); return; }
     const p = curP();
+    if (game.online && netRole === 0) { snT += dt; if (snT >= 0.05) { snT = 0; sendSnap(); } }
     if (game.state === 'intro') { game.t -= dt; if (game.t <= 0) { $('ov').classList.add('hide'); beginThrow(true); } return; }
     if (game.state === 'aim') {
-      if (keys.ArrowLeft) game.posX = clamp(game.posX - dt * 0.5, -0.42, 0.42);
-      if (keys.ArrowRight) game.posX = clamp(game.posX + dt * 0.5, -0.42, 0.42);
-      if (keys.KeyA) game.aimA = clamp(game.aimA - dt * 0.04, -0.05, 0.05);
-      if (keys.KeyD) game.aimA = clamp(game.aimA + dt * 0.04, -0.05, 0.05);
-      if (game.charge >= 0) { game.charge = Math.min(1, game.charge + dt * 0.8); $('powI').style.height = 'calc(' + game.charge * 100 + '% - 8px)'; }
-      B.placeBall(game.posX, 0, 0, vr(p), 0); B.setCam(game.posX * 0.8, 0.85, 2.6, game.posX * 0.3, 0, -9);
-      B.showAim(aimPts(), true);
-      game.timer -= dt; const sec = Math.max(0, Math.ceil(game.timer));
-      $('tsec').textContent = sec; $('ring').classList.toggle('low', game.timer < 5); $('ringArc').setAttribute('stroke-dasharray', (214 * Math.max(0, game.timer) / THROW_T).toFixed(1) + ' 214'); $('ringArc').setAttribute('stroke', game.timer < 5 ? '#ff3b5c' : '#19b6c9');
+      if (mine(p)) localAim(dt);
+      game.timer -= dt; drawAim(p);
       if (p.cpu) { game.cpuT -= dt; if (game.cpuT <= 0) cpuThrow(); }
       else if (game.timer <= 0) doThrow(0.55, 0, 0);
       return;
@@ -401,20 +418,134 @@
       for (let i = 0; i < n; i++) {
         const ev = S.step(b, game.pins, dt / n, game.random);
         for (const e of ev) {
-          if (e.k === 'hit' || e.k === 'pin') { const q = game.pins.find((x) => x.n === e.n); game.knock++; if (q) { B.burst(q.x, 0.25, q.z, e.k === 'hit' ? 14 : 6, e.n === 5 ? 0xff7aa8 : 0x9fe4ff, 1.6); if (e.k === 'hit') B.burst(q.x, 0.2, q.z, 8, B.FRUITS[p.fruit] ? parseInt(B.FRUITS[p.fruit].c.slice(1), 16) : 0xffa53a, 1.2); } if (game.knock === 1 || game.knock % 3 === 0) sfx.crash(game.knock); }
+          if (e.k === 'hit' || e.k === 'pin') { const q = game.pins.find((x) => x.n === e.n); game.knock++; if (q) { burst(q.x, 0.25, q.z, e.k === 'hit' ? 14 : 6, e.n === 5 ? 0xff7aa8 : 0x9fe4ff, 1.6); if (e.k === 'hit') burst(q.x, 0.2, q.z, 8, B.FRUITS[p.fruit] ? parseInt(B.FRUITS[p.fruit].c.slice(1), 16) : 0xffa53a, 1.2); } if (game.knock === 1 || game.knock % 3 === 0) sfx.crash(game.knock); }
         }
       }
-      if (!b.done) { B.placeBall(b.x, b.gutter ? -0.09 : 0, b.z, b.r * VIS, b.roll); if (Math.random() < 0.7) B.dropTrail(b.x, b.z + b.r, parseInt(B.FRUITS[p.fruit].c.slice(1), 16)); }
-      else B.hideBall();
-      // the camera follows the ball, then stops in front of the pins
-      const cz = Math.max(b.z + 2.2, -12.6);
-      B.setCam(b.done ? 0 : b.x * 0.5, b.z > -12 ? 0.8 : 1.0, cz, b.done ? 0 : b.x * 0.4, 0.15, Math.max(b.z - 6, S.HEAD_Z - 0.4));
+      drawRoll(b, p);
       // Ombak Segar: a wave knocks one or two standing pins once the ball reaches the deck
-      if (game.usedSkill === 'wave' && !game.waved && b.z < S.HEAD_Z + 0.4) { game.waved = true; const st = game.pins.filter((q) => !q.down); for (let i = 0; i < Math.min(2, st.length); i++) { const q = st[Math.floor(Math.random() * st.length)]; q.down = true; q.vx = rnd(-1, 1); q.vz = -1.5; q.vy = 1.2; B.burst(q.x, 0.1, q.z, 20, 0x5fd0ff, 2); } sfx.crash(4); }
+      if (game.usedSkill === 'wave' && !game.waved && b.z < S.HEAD_Z + 0.4) { game.waved = true; const st = game.pins.filter((q) => !q.down); for (let i = 0; i < Math.min(2, st.length); i++) { const q = st[Math.floor(Math.random() * st.length)]; q.down = true; q.vx = rnd(-1, 1); q.vz = -1.5; q.vy = 1.2; burst(q.x, 0.1, q.z, 20, 0x5fd0ff, 2); } sfx.crash(4); }
       B.syncPins();
       if (b.done || b.z < S.HEAD_Z - 0.5) game.after += dt;
       if ((game.after > 1.0 && !S.moving(game.pins)) || game.after > 3.5) { game.state = 'count'; setTimeout(endThrow, 250); }
       return;
+    }
+  }
+  /* aim / roll drawing, shared by the host and the online guest */
+  function localAim(dt) {
+    if (keys.ArrowLeft) game.posX = clamp(game.posX - dt * 0.5, -0.42, 0.42);
+    if (keys.ArrowRight) game.posX = clamp(game.posX + dt * 0.5, -0.42, 0.42);
+    if (keys.KeyA) game.aimA = clamp(game.aimA - dt * 0.04, -0.05, 0.05);
+    if (keys.KeyD) game.aimA = clamp(game.aimA + dt * 0.04, -0.05, 0.05);
+    if (game.charge >= 0) { game.charge = Math.min(1, game.charge + dt * 0.8); $('powI').style.height = 'calc(' + game.charge * 100 + '% - 8px)'; }
+  }
+  function drawAim(p) {
+    B.placeBall(game.posX, 0, 0, vr(p), 0); B.setCam(game.posX * 0.8, 0.85, 2.6, game.posX * 0.3, 0, -9);
+    B.showAim(aimPts(), true);
+    const sec = Math.max(0, Math.ceil(game.timer));
+    $('tsec').textContent = sec; $('ring').classList.toggle('low', game.timer < 5); $('ringArc').setAttribute('stroke-dasharray', (214 * Math.max(0, game.timer) / THROW_T).toFixed(1) + ' 214'); $('ringArc').setAttribute('stroke', game.timer < 5 ? '#ff3b5c' : '#19b6c9');
+  }
+  function drawRoll(b, p) {
+    if (!b.done) { B.placeBall(b.x, b.gutter ? -0.09 : 0, b.z, b.r * VIS, b.roll); if (Math.random() < 0.7) B.dropTrail(b.x, b.z + b.r, parseInt(B.FRUITS[p.fruit].c.slice(1), 16)); }
+    else B.hideBall();
+    // the camera follows the ball, then stops in front of the pins
+    const cz = Math.max(b.z + 2.2, -12.6);
+    B.setCam(b.done ? 0 : b.x * 0.5, b.z > -12 ? 0.8 : 1.0, cz, b.done ? 0 : b.x * 0.4, 0.15, Math.max(b.z - 6, S.HEAD_Z - 0.4));
+  }
+  function burst(...a) { B.burst(...a); nfx('burst', ...a); }
+
+  /* ---------- online bowling (host runs the game, guest draws it) ---------- */
+  let netRole = -1, oppName = '', gotHi = false, snT = 0, posT = 0;
+  const myName = () => (online(1) ? players[1].name : '');
+  function onlMsg(h) { $('onlMsg').innerHTML = h || ''; $('onlMsg').classList.toggle('hide', !h); }
+  function onlState(st) { $('onl').classList.toggle('hide', st === 'off'); $('mside').classList.toggle('onlon', st !== 'off'); $('onl').classList.toggle('wait', st === 'wait'); $('onlCancel').classList.toggle('hide', st !== 'wait'); }
+  function onlBack() { NETB.close(); netRole = -1; onlMsg(''); onlState('off'); }
+  const NETB = window.SOnline('sportsegar-bowl-v1-', {
+    msg(h, w) { onlState(w ? 'wait' : 'pick'); onlMsg(h); },
+    fail(h) { netRole = -1; onlState('pick'); onlMsg('<span class="bad">' + h + '</span>'); },
+    open(isHost) { netRole = isHost ? 0 : 1; NETB.send({ t: 'hi', name: myName() }); if (isHost) hostTryStart(); },
+    data(m) { if (netRole === 0) onNetHost(m); else if (netRole === 1) onNetGuest(m); else if (m.t === 'hi') { oppName = String(m.name || '').slice(0, 14); gotHi = true; } },
+    lost() {
+      netRole = -1;
+      if (game && game.online) { bigCall('LAWAN TERPUTUS', 'Kembali ke menu…'); setTimeout(() => { if (game && game.online) showHub(); }, 2500); }
+      else { onlState('pick'); onlMsg('<span class="bad">Koneksi dengan lawan terputus.</span>'); }
+    }
+  });
+  function onlGo(kind) {
+    const code = ($('onlCode').value || '').toUpperCase().replace(/[^A-Z]/g, ''); $('onlCode').value = code;
+    if (sport().k === 'tenis') { if (kind === 'join' && code.length !== 4) { onlMsg('<span class="bad">Masukkan 4 huruf kode room dari temanmu.</span>'); return; } goTennis(kind, kind === 'join' ? code : ''); return; }
+    store.set('bowlTheme', hub.th.bowling); oppName = ''; gotHi = false;
+    if (kind === 'match') NETB.match(); else if (kind === 'host') NETB.host(); else NETB.join(code);
+  }
+  $('goOnl').onclick = () => { onlMsg(''); $('onlTitle').textContent = 'ONLINE · ' + sport().name; onlState('pick'); };
+  $('onlBack').onclick = onlBack; $('onlCancel').onclick = () => { NETB.close(); netRole = -1; onlMsg(''); onlState('pick'); };
+  $('onlMatch').onclick = () => onlGo('match'); $('onlHost').onclick = () => onlGo('host'); $('onlJoin').onclick = () => onlGo('join');
+  $('onlCode').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') onlGo('join'); });
+  function hostTryStart() { if (netRole === 0 && NETB.live && gotHi && !(game && game.online)) startGame(2, true); }
+  // host -> guest: effects ('emo' goes both ways)
+  function nfx(f, ...a) { if (!game || !game.online) return; if (netRole === 0 || (netRole === 1 && f === 'emo')) NETB.send({ e: 'fx', f, a }); }
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  function gState() { return { th: B.theme, cur: game.cur, state: game.state, standing: game.standing, tn: game.tn, usedSkill: game.usedSkill || null, players: game.players.map((p) => ({ key: p.key, name: p.name, rolls: p.rolls, skill: p.skill, armed: p.armed, streak: p.streak, fruit: p.fruit })) }; }
+  function sendSnap() {
+    if (game.state === 'aim') { NETB.send({ e: 's', k: 'a', x: r3(game.posX), aa: r3(game.aimA), tm: r3(game.timer) }); return; }
+    if (game.ball && game.pins) { const b = game.ball; NETB.send({ e: 's', k: 'r', b: [r3(b.x), r3(b.z), r3(b.r), r3(b.roll), b.gutter ? 1 : 0, b.done ? 1 : 0], p: game.pins.map((q) => [r3(q.x), r3(q.z), r3(q.h), q.down ? 1 : 0, q.gone ? 1 : 0, r3(q.t), r3(q.fx), r3(q.fz), r3(q.spin)]) }); }
+  }
+  function onNetHost(m) {
+    if (m.t === 'hi') { oppName = String(m.name || '').slice(0, 14); gotHi = true; hostTryStart(); return; }
+    if (m.e === 'fx' && m.f === 'emo') { emote(2, +m.a[1] || 0, String(m.a[2] || 'Lawan').slice(0, 14)); return; }
+    if (!game || !game.online) return;
+    if (m.t === 'again') { if (game.state === 'over') startGame(2, true); return; }
+    const p = curP(); if (!p.net || game.state !== 'aim') return;
+    if (m.t === 'pos') { game.posX = clamp(+m.x || 0, -0.42, 0.42); game.aimA = clamp(+m.aa || 0, -0.05, 0.05); }
+    if (m.t === 'skill') useSkill();
+    if (m.t === 'throw') { game.posX = clamp(+m.x || 0, -0.42, 0.42); game.aimA = clamp(+m.aa || 0, -0.05, 0.05); doThrow(clamp(+m.p || 0, 0, 1.15), clamp(+m.a || 0, -0.06, 0.06), clamp(+m.c || 0, -1, 1)); }
+  }
+  function onNetGuest(m) {
+    if (m.e === 'g') { applyG(m.g); return; }
+    if (!game || !game.guest) return;
+    if (m.e === 's') { game.snap = m; return; }
+    if (m.e !== 'fx') return;
+    const a = m.a || [];
+    if (m.f === 'sfx') { if (sfx0[a[0]]) sfx0[a[0]](...(a[1] || [])); }
+    else if (m.f === 'burst') B.burst(...a);
+    else if (m.f === 'conf') B.confettiRain();
+    else if (m.f === 'call') bigCall(a[0], a[1]);
+    else if (m.f === 'toast') toast(a[0], a[1]);
+    else if (m.f === 'cut') { const p = game.players[a[1]]; if (p) strikeCut(a[0], p, () => {}); }
+    else if (m.f === 'intro') showIntro();
+    else if (m.f === 'fin') finish();
+    else if (m.f === 'emo') emote(+a[0] === 2 ? 2 : 1, +a[1] || 0, String(a[2] || 'Lawan').slice(0, 14));
+  }
+  function applyG(g) {
+    if (!game || !game.guest) {
+      game = { guest: true, online: true, players: [], cur: 0, state: 'wait', t: 0, standing: [], pins: S.newRack([]), ball: null, posX: 0, aimA: 0, timer: THROW_T, charge: -1, tn: -1, snap: null };
+      mode = 'game'; B.setTheme(g.th); B.setViewShift(0); B.clearFx();
+      $('menu').classList.add('hide'); onlState('off'); $('tbg').classList.add('off'); $('hud').classList.remove('hide'); $('menuBtn').classList.remove('hide');
+    }
+    const prevTn = game.tn, prevState = game.state;
+    game.players = g.players.map((p, i) => Object.assign({}, p, { slot: i === 1 ? 1 : 0, net: i === 0, cpu: false }));
+    game.cur = g.cur; game.standing = g.standing; game.usedSkill = g.usedSkill;
+    if (!(prevState === 'sent' && g.state === 'aim' && g.tn === prevTn)) game.state = g.state;
+    game.tn = g.tn;
+    if (g.state === 'aim' && prevTn !== g.tn) {
+      game.pins = S.newRack(g.standing); B.rack(game.pins); B.clearFx(); game.posX = 0; game.aimA = 0; game.charge = -1; game.snap = null;
+      B.setFruit(curP().fruit); $('ov').classList.add('hide'); $('hud').classList.remove('hide');
+    }
+    renderScore(); renderCard(); updateHint(); pushViews();
+  }
+  function guestUpdate(dt) {
+    const p = curP(), sn = game.snap; if (!p) return;
+    if (game.state === 'intro') { game.t -= dt; if (game.t <= 0) $('ov').classList.add('hide'); return; }
+    if (game.state === 'aim') {
+      if (game.cur === 1) { localAim(dt); posT += dt; if (posT > 0.1) { posT = 0; NETB.send({ t: 'pos', x: r3(game.posX), aa: r3(game.aimA) }); } }
+      else if (sn && sn.k === 'a') { game.posX = sn.x; game.aimA = sn.aa; }
+      if (sn && sn.k === 'a') game.timer = sn.tm; else game.timer = Math.max(0, game.timer - dt);
+      drawAim(p); return;
+    }
+    if (sn && sn.k === 'r') {
+      const b = { x: sn.b[0], z: sn.b[1], r: sn.b[2], roll: sn.b[3], gutter: sn.b[4], done: !!sn.b[5] };
+      drawRoll(b, p);
+      sn.p.forEach((a, i) => { const q = game.pins[i]; if (!q) return; q.x = a[0]; q.z = a[1]; q.h = a[2]; q.down = !!a[3]; q.gone = !!a[4]; q.t = a[5]; q.fx = a[6]; q.fz = a[7]; q.spin = a[8]; });
+      B.syncPins();
     }
   }
   function cpuThrow() {

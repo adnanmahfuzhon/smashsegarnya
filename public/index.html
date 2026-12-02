@@ -15,6 +15,20 @@
 html,body{height:100%;margin:0;overflow:hidden;background:#8fd3ff;font:15px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
 button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 .hide{display:none!important}
+.onl{display:grid;gap:8px;background:rgba(10,30,60,.7);border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:10px}
+.onlhead{display:flex;align-items:center;gap:12px}.onlhead b{font-size:24px;color:#fff;letter-spacing:.02em}
+.onlback,.onlcancel{background:#fff;color:#12233a;border:0;border-radius:999px;padding:7px 16px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.onlback:hover,.onlcancel:hover{background:#ffe14d}.onlcancel{justify-self:start}
+.onl.wait .onlpick{display:none}.onlpick{display:grid;gap:8px}
+.onljoinbox{display:grid;gap:5px;background:rgba(14,36,72,.9);color:#fff;padding:11px 14px 12px 16px;border-left:5px solid #ff5a1f}
+.onljoinbox>b{font:italic 800 clamp(16px,1.5vw,21px) Rubik,sans-serif;letter-spacing:.02em}.onljoinbox>span{font-size:12px;opacity:.85}
+.onljoin{display:flex;gap:6px;min-width:0}
+.onljoin input{min-width:0;width:100%;font:italic 800 22px Rubik,sans-serif;letter-spacing:4px;text-transform:uppercase;text-align:center;border:3px solid #fff;border-radius:10px;background:#fff;color:#12233a;padding:4px 6px;user-select:text;-webkit-user-select:text}
+.onljoin input::placeholder{color:#9aa9bb;letter-spacing:2px}.onljoin .mt{flex:0 0 auto;padding:11px 16px 12px 12px;border-left-color:#ff5a1f}
+#onlMsg{margin:0;color:#fff;font-weight:700;font-size:15px;line-height:1.5}#onlMsg .onlcode{font-size:34px;letter-spacing:6px;background:#ffe14d;color:#12233a;border-radius:10px;padding:0 10px;display:inline-block;margin:2px 0}#onlMsg .bad{color:#ff9a8f}
+.mmspin{display:inline-block;width:14px;height:14px;border:3px solid rgba(255,255,255,.3);border-top-color:#ffe14d;border-radius:50%;vertical-align:-2px;margin-right:6px;animation:mmsp .8s linear infinite}@keyframes mmsp{to{transform:rotate(360deg)}}
+#mside.onlon>:not(.logo):not(.mwave):not(#onl){display:none!important}
+.netb{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#12233a;color:#fff;border-radius:999px;padding:5px 14px;font-weight:800;font-size:13px;z-index:6}
 .rb{font-family:Rubik,Fredoka,sans-serif;font-style:italic;font-weight:800}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #tbg{position:fixed;inset:0;background:#0e2448 center/cover no-repeat;transition:opacity .35s}
@@ -188,7 +202,19 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
       <button class="mt" type="button" id="fsBtn"><b>LAYAR PENUH</b><span>Tekan F</span></button>
     </div>
     <div class="mgrid hide" id="mgrid2">
-      <button class="mt" type="button" id="go2p" style="grid-column:1/-1;border-left-color:#ff5a1f"><b>DUA PEMAIN</b><span>Bergantian di lorong yang sama · tekan 2</span></button>
+      <button class="mt" type="button" id="go2p" style="border-left-color:#ff5a1f"><b>DUA PEMAIN</b><span id="go2pSub">Bergantian di lorong yang sama · tekan 2</span></button>
+      <button class="mt" type="button" id="goOnl" style="border-left-color:#19b6c9"><b>ONLINE</b><span>Lawan teman dari tempat lain</span></button>
+    </div>
+    <div id="onl" class="onl hide" role="group" aria-label="Main online">
+      <div class="onlhead"><button type="button" class="onlback" id="onlBack">← Kembali</button><b class="rb" id="onlTitle">MAIN ONLINE</b></div>
+      <div id="onlPick" class="onlpick">
+        <button class="mt" type="button" id="onlMatch"><b>CARI LAWAN</b><span>Langsung main dengan pemain acak yang juga sedang mencari.</span></button>
+        <button class="mt" type="button" id="onlHost"><b>BUAT ROOM</b><span>Kamu jadi P1 biru. Arena sesuai pilihanmu.</span></button>
+        <div class="onljoinbox"><b>GABUNG ROOM TEMAN</b><span>Ketik 4 huruf kode dari temanmu. Kamu jadi P2 oranye.</span>
+          <div class="onljoin"><input id="onlCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE" aria-label="Kode room"><button class="mt" type="button" id="onlJoin"><b>GABUNG</b></button></div></div>
+      </div>
+      <p id="onlMsg" class="hide"></p>
+      <button type="button" class="onlcancel hide" id="onlCancel">✕ Batalkan</button>
     </div>
   </div>
   <div class="mqr" id="mqr">
@@ -219,8 +245,10 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 <div id="cut" class="hide"></div>
 <div id="ov" class="hide"></div>
 
+<script src="/vendor/peerjs.min.js"></script>
 <script src="/vendor/three.min.js"></script>
 <script src="sport/sim.js"></script>
+<script src="sport/online.js"></script>
 <script src="sport/scene.js"></script>
 <script src="sport/game.js"></script>
 </body>
