@@ -93,6 +93,7 @@
         if (m.t === 'cpu') return this._emit({ t: 'cpu', slot });
         if (m.t === 'emote') return this._emit({ t: 'emote', slot, e: Math.max(0, Math.min(5, Math.floor(Number(m.e) || 0))) });
         if (m.t === 'hold') return this._emit({ t: 'hold', slot, a: m.a === 'exit' ? 'exit' : 'wait' });
+        if (m.t === 'b') { const d = m.d && typeof m.d === 'object' ? m.d : null; if (!d) return; const o = { k: String(d.k || '').slice(0, 8) }; if (typeof d.d === 'string') o.d = d.d.slice(0, 6); for (const f of ['x', 'p', 'a', 'c']) if (d[f] != null) o[f] = num(d[f], -2, 2); if (d.e != null) o.e = Math.max(0, Math.min(5, Math.floor(Number(d.e) || 0))); return this._emit({ t: 'b', slot, d: o }); }
         if (m.t === 'leave') { R.players[slot] = null; this._players(); }
       });
       conn.on('close', () => {

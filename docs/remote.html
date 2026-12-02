@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sport Segar! · HP</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:ital,wght@1,700;1,800&display=swap">
+<style>
+/* Sport Segar phone: remote for the home menu and controller for Strike Segar.
+   Same look as the Smash Segar phone controller: light sky gradient, white cards with ink outline. */
+:root{--ink:#12233a;--pc:#0a7cff;--pcl:#9fdcff}
+body.p2{--pc:#ff5a1f;--pcl:#ffc19e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Fredoka","Trebuchet MS",Arial,sans-serif;color:var(--ink);background:linear-gradient(#6fcdfc,#d8f3ff);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hide{display:none!important}
+.rb{font-family:Rubik,Fredoka,sans-serif;font-style:italic;font-weight:800}
+.title{color:#fff;text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),-3px -3px 0 var(--ink);line-height:1;margin:0;text-align:center}
+.title em{color:#ffe14d;font-style:inherit}
+.card{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink)}
+.btn{font:700 22px "Fredoka",Arial,sans-serif;color:#fff;background:radial-gradient(circle at 35% 25%,var(--pcl),var(--pc) 60%);border:3px solid var(--ink);border-radius:999px;padding:12px 16px;box-shadow:0 5px 0 var(--ink);display:grid;place-items:center;text-align:center}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.yel{background:radial-gradient(circle at 35% 25%,#fff3a6,#ffc21f 60%);color:var(--ink)}
+.btn.red{background:radial-gradient(circle at 35% 25%,#ffb3c0,#ff3b5c 60%)}
+.screen{position:fixed;inset:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+.center{display:grid;place-items:center;overflow:auto;touch-action:auto}
+.panel{width:min(420px,100%);padding:18px;display:grid;gap:12px;text-align:center}
+label{font-weight:600;font-size:16px;display:grid;gap:6px;text-align:left}
+input{font:600 22px "Fredoka",Arial,sans-serif;padding:10px 14px;border:3px solid var(--ink);border-radius:14px;color:var(--ink);width:100%;user-select:text;-webkit-user-select:text}
+#jcode{text-transform:uppercase;letter-spacing:6px;text-align:center}
+.err{color:#d33a2c;font-weight:600;min-height:1.2em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.who{background:var(--pc);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 14px;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.room b{letter-spacing:2px}
+.main{flex:1;display:grid;gap:10px;align-content:center;justify-items:center;min-height:0}
+.sel{width:min(360px,100%);padding:8px;text-align:left}
+.sel .im{aspect-ratio:16/9;border-radius:14px;background:#183660 center/cover;border:2px solid var(--ink);position:relative}
+.sel .new{position:absolute;top:6px;left:6px;background:#ff3b5c;color:#fff;font:italic 800 13px Rubik,sans-serif;padding:2px 9px;border-radius:999px;border:2px solid #fff}
+.sel h3{margin:6px 4px 0;font:italic 800 24px Rubik,sans-serif;line-height:1}
+.sel p{margin:2px 4px 0;font-weight:600;font-size:14px;color:#45566c}
+.dots{display:flex;gap:8px;justify-content:center}.dots i{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--ink)}.dots i.on{background:var(--ink)}
+.nav{display:grid;grid-template-columns:90px minmax(0,1fr) 90px;gap:10px;width:min(520px,100%);align-items:center}
+.nav .arr{height:80px;border-radius:50%;font-size:34px;padding:0}
+.go{height:64px;font-size:28px}
+.row{display:flex;gap:10px;width:min(520px,100%)}.row>*{flex:1}
+.note{font-weight:600;color:#45566c;text-align:center;font-size:15px;max-width:420px}
+.emos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(520px,100%)}
+.emo{height:86px;display:grid;place-items:center;font-size:34px;padding:4px;line-height:1}
+.emo small{font-size:13px;font-weight:700;color:var(--ink)}
+/* throw pad */
+#pad{flex:1;position:relative;border-radius:24px;background:linear-gradient(#f6d39a,#e8a75a);border:3px solid var(--ink);overflow:hidden;min-height:0;touch-action:none}
+#pad::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:38%;transform:translateX(-50%);background:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 14px)}
+#pad .pins{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:12px;letter-spacing:2px;color:#12233a;opacity:.55;font-weight:700}
+#ballEl{position:absolute;width:86px;height:86px;border-radius:50%;border:3px solid var(--ink);background:radial-gradient(circle at 35% 30%,#ffd27a,#ff9a1f 55%,#e46a00);left:50%;bottom:18px;transform:translateX(-50%);box-shadow:0 6px 0 rgba(0,0,0,.2)}
+#ballEl::after{content:"";position:absolute;left:28px;top:28px;width:10px;height:10px;border-radius:50%;background:var(--ink);box-shadow:16px 0 0 var(--ink),8px 16px 0 2px var(--ink)}
+#pad .tip{position:absolute;left:0;right:0;top:40%;text-align:center;font-weight:700;color:#12233a;opacity:.7;padding:0 16px}
+#trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ctrls{display:flex;gap:10px;align-items:stretch}
+.ctrls .btn{font-size:17px;padding:8px 12px}
+#holdBtn{flex:1;font-size:26px;min-height:120px;border-radius:30px}
+#skillB.has{background:radial-gradient(circle at 35% 30%,#ffd1e2,#ff5a8a 70%);color:#fff}
+#skillB.arm{background:radial-gradient(circle at 35% 25%,#fff3a6,#ffc21f 60%);color:var(--ink)}
+.score{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.score span{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:4px 12px;font-weight:700}
+.score span b{font:italic 800 20px Rubik,sans-serif;margin-left:6px}
+@media(orientation:landscape) and (max-height:500px){.sel .im{aspect-ratio:21/9}.nav .arr{height:70px}.go{height:52px}.emo{height:64px}#holdBtn{min-height:80px}}
+</style>
+</head>
+<body>
+<div class="screen center" id="sJoin">
+  <div class="card panel">
+    <h1 class="title rb" style="font-size:40px">Sport <em>Segar!</em></h1>
+    <label>Kode ruang (lihat di layar besar)<input id="jcode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label>
+    <label>Nama kamu<input id="jname" maxlength="14" autocomplete="off" placeholder="Contoh: Rina"></label>
+    <button class="btn" id="jgo" type="button">Gabung</button>
+    <div class="err" id="jerr"></div>
+  </div>
+</div>
+<div class="screen hide" id="sMain">
+  <div class="top"><span class="who" id="who">P1</span><span class="room">Ruang <b id="rcode">····</b></span></div>
+  <div class="main" id="view"></div>
+</div>
+<script>window.SS_P2P="phone"</script><script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script src="p2p.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const q = new URLSearchParams(location.search);
+$('jcode').value = (q.get('c') || '').toUpperCase();
+try { $('jname').value = localStorage.getItem('sportName') || ''; } catch (e) {}
+let ws = null, slot = 0, token = null, code = null, view = null, swing = false;
+try { token = sessionStorage.getItem('sportTok'); swing = localStorage.getItem('sportSwing') === '1'; } catch (e) {}
+const send = (d) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'b', d })); };
+const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+function connect(join) {
+  ws = new (window.SSWebSocket || WebSocket)((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { if (join) ws.send(JSON.stringify({ t: 'join', code: join.code, name: join.name, token })); };
+  ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
+  ws.onclose = () => { if (slot) setTimeout(() => connect({ code, name: $('jname').value }), 1200); };
+}
+function onMsg(m) {
+  if (m.t === 'error') { $('jerr').textContent = m.text || 'Tidak bisa gabung.'; slot = 0; return; }
+  if (m.t === 'joined') {
+    slot = m.slot; token = m.token; code = m.code; try { sessionStorage.setItem('sportTok', token); } catch (e) {}
+    document.body.classList.toggle('p2', slot === 2); $('who').textContent = 'P' + slot + ' · ' + m.name; $('rcode').textContent = code;
+    $('sJoin').classList.add('hide'); $('sMain').classList.remove('hide');
+    send({ k: 'hello' }); return;
+  }
+  if (m.t === 'kicked') { slot = 0; $('sMain').classList.add('hide'); $('sJoin').classList.remove('hide'); return; }
+  if (m.t === 'v') render(m);
+}
+$('jgo').onclick = () => {
+  const c = $('jcode').value.toUpperCase().trim(), n = $('jname').value.trim() || 'Pemain';
+  if (!/^[A-Z]{4}$/.test(c)) { $('jerr').textContent = 'Kode ruang 4 huruf.'; return; }
+  try { localStorage.setItem('sportName', n); } catch (e) {}
+  $('jerr').textContent = ''; if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} } connect({ code: c, name: n });
+};
+if ($('jcode').value.length === 4 && token) $('jgo').onclick();
+
+const EMO = [['❤️', 'Suka'], ['😆', 'Haha'], ['🔥', 'Panas!'], ['🍊', 'Segar!']];
+const emoHTML = () => `<div class="emos">${EMO.map(([e, t], i) => `<button class="btn ghost emo" data-e="${i}">${e}<small>${t}</small></button>`).join('')}</div>`;
+const bindEmo = () => document.querySelectorAll('[data-e]').forEach((b) => b.onclick = () => { send({ k: 'emo', e: +b.dataset.e }); buzz(15); });
+const scoreHTML = (sc) => sc ? `<div class="score">${sc.map((s) => `<span>${esc(s.name)}<b>${s.total}</b></span>`).join('')}</div>` : '';
+const FR = { jeruk: ['#ffd27a', '#ff9a1f', '#e46a00'], stroberi: ['#ff9aa8', '#f0283f', '#b3102a'], apel: ['#e2ff9a', '#7dd23a', '#3f9a1c'], anggur: ['#d7b0ff', '#8a3fe0', '#5a1aa8'] };
+
+function render(m) {
+  const prev = view; view = m; const V = $('view');
+  if (m.v === 'hub') {
+    const it = (m.items || [])[m.sel] || {}, base = m.base || '';
+    const card = `<div class="sel card"><div class="im" style="background-image:url(${esc(base + (it.img || ''))})">${it.isNew ? '<span class="new">BARU!</span>' : ''}</div><h3>${esc(it.name)}</h3><p>${esc(it.sub)}</p></div><div class="dots">${(m.items || []).map((_, i) => `<i class="${i === m.sel ? 'on' : ''}"></i>`).join('')}</div>`;
+    if (m.pick) {
+      V.innerHTML = `<div class="note">${m.step === 2 ? 'Pilih arena ' + esc(m.sport) : 'Pilih olahraga'}</div>${card}
+        <div class="nav"><button class="btn ghost arr" data-n="l">◀</button><button class="btn yel go" data-n="ok">${m.step === 2 ? 'MAIN' : 'PILIH'}</button><button class="btn ghost arr" data-n="r">▶</button></div>
+        ${m.step === 2 ? `<div class="row"><button class="btn ghost" data-n="back">← Ganti olahraga</button>${m.sport === 'BOWLING' ? '<button class="btn" data-n="two">2 PEMAIN</button>' : ''}</div>` : ''}`;
+      V.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { send({ k: 'nav', d: b.dataset.n }); buzz(12); });
+    } else { V.innerHTML = `<div class="note">P1 sedang memilih ${m.step === 2 ? 'arena' : 'olahraga'}…</div>${card}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); }
+    return;
+  }
+  if (m.v === 'tennis') { V.innerHTML = `<div class="card panel"><h2 class="rb" style="margin:0">Tenis dimulai!</h2><div class="note">Smash Segar punya QR sendiri. Scan QR baru di pojok kiri bawah layar besar untuk jadi raket.</div></div>`; return; }
+  if (m.v === 'wait') { V.innerHTML = `<div class="note">${m.rolling ? 'Bola sedang menggelinding…' : 'Giliran ' + esc(m.cur) + ' · Frame ' + m.frame}</div>${scoreHTML(m.sc)}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); return; }
+  if (m.v === 'over') {
+    V.innerHTML = `<h2 class="rb" style="margin:0;font-size:32px">Selesai!</h2>${scoreHTML(m.sc)}${m.host ? '<div class="row"><button class="btn yel go" data-x="again">Main lagi</button><button class="btn ghost" data-x="hub">Ganti olahraga</button></div>' : '<div class="note">Menunggu P1 memilih main lagi…</div>'}${emoHTML()}`;
+    V.querySelectorAll('[data-x]').forEach((b) => b.onclick = () => send({ k: b.dataset.x })); bindEmo(); return;
+  }
+  if (m.v === 'turn') { if (!prev || prev.v !== 'turn') buzz([60, 40, 60]); turnView(m); }
+}
+
+/* ---------- my turn: swipe the ball, or swing the phone ---------- */
+function turnView(m) {
+  const V = $('view'), f = FR[m.fruit] || FR.jeruk;
+  V.style.alignContent = 'stretch';
+  V.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px;width:100%;height:100%">
+    <div class="top"><b class="rb" style="font-size:20px">Giliranmu!</b><span class="note" style="font-size:14px">Frame ${m.frame} · Lemparan ${m.ball}</span></div>
+    ${swing ? `<button class="btn red" id="holdBtn">TAHAN<small style="font-size:15px">ayunkan HP, lalu lepas</small></button>` : `<div id="pad"><span class="pins">▲ ▲ ▲ ▲  PIN</span><svg id="trail"></svg><div class="tip">Geser bola ke kiri/kanan,<br>lalu usap ke atas!</div><div id="ballEl"></div></div>`}
+    <div class="ctrls"><button class="btn ghost" id="modeB">${swing ? '👆 Usap' : '📱 Ayun'}</button><button class="btn ghost ${m.skill ? 'has' : ''} ${m.armed ? 'arm' : ''}" id="skillB" style="flex:1">${m.skill ? (m.armed ? 'SKILL AKTIF: ' : 'PAKAI ') + esc(m.skill) : 'Skill: kena Botol Rasa dulu'}</button></div></div>`;
+  $('ballEl') && ($('ballEl').style.background = `radial-gradient(circle at 35% 30%,${f[0]},${f[1]} 55%,${f[2]})`);
+  $('modeB').onclick = async () => { swing = !swing; try { localStorage.setItem('sportSwing', swing ? '1' : '0'); } catch (e) {} if (swing) await askMotion(); turnView(view); };
+  $('skillB').onclick = () => { if (m.skill) { send({ k: 'skill' }); buzz(20); } };
+  if (swing) bindSwing(); else bindPad();
+}
+function bindPad() {
+  const pad = $('pad'), ball = $('ballEl'); let pts = null, bx = 0.5;
+  const place = () => { ball.style.left = (bx * 100) + '%'; };
+  pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); pts = [[e.clientX, e.clientY, performance.now()]]; });
+  pad.addEventListener('pointermove', (e) => {
+    if (!pts) return; pts.push([e.clientX, e.clientY, performance.now()]);
+    const r = pad.getBoundingClientRect(), up = pts[0][1] - e.clientY;
+    if (up < 30) { bx = clamp((e.clientX - r.left) / r.width, 0.15, 0.85); place(); send({ k: 'pos', x: (bx - 0.5) / 0.35 }); }
+    else { ball.style.transform = `translate(-50%,${-Math.min(up, r.height * 0.6)}px)`; }
+  });
+  const end = () => {
+    if (!pts) return; const p = pts; pts = null; ball.style.transform = 'translateX(-50%)';
+    const r = pad.getBoundingClientRect(), y0 = p[0][1];
+    let i0 = p.findIndex((q) => y0 - q[1] > 25); if (i0 < 0) return; i0 = Math.max(0, i0 - 1);
+    const s = p.slice(i0), [sx, sy] = s[0], [ex, ey, et] = s[s.length - 1], up = sy - ey;
+    if (up < 50) return;
+    let k = s.length - 1; while (k > 0 && et - s[k][2] < 120) k--;
+    const speed = (s[k][1] - ey) / Math.max(16, et - s[k][2]) * 1000 / r.height;
+    const mid = s[Math.floor(s.length / 2)], a1 = Math.atan2(mid[0] - sx, Math.max(1, sy - mid[1])), a2 = Math.atan2(ex - mid[0], Math.max(1, mid[1] - ey));
+    send({ k: 'throw', p: clamp((speed - 0.8) / 3.2, 0.05, 1.1), a: clamp((ex - sx) / Math.max(60, up), -1, 1), c: s.length < 4 ? 0 : clamp((a2 - a1) * 2.2, -1, 1) });
+    buzz(30);
+  };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', () => { pts = null; });
+}
+async function askMotion() {
+  try { if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch (e) {}
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+}
+/* swing: hold the button, swing the phone forward like an underhand bowl, release.
+   power = peak rotation speed, direction = sideways turn during the swing, curve = wrist twist at the end */
+let mot = null;
+addEventListener('devicemotion', (e) => {
+  if (!mot) return; const r = e.rotationRate || {}, a = Math.abs(r.alpha || 0), b = Math.abs(r.beta || 0), g = Math.abs(r.gamma || 0);
+  const mag = Math.hypot(a, b, g); mot.peak = Math.max(mot.peak, mag); const dt = e.interval > 1 ? e.interval / 1000 : (e.interval || 0.016);
+  mot.yaw += (r.alpha || 0) * Math.min(0.05, dt); mot.twist = mot.twist * 0.8 + (r.gamma || 0) * 0.2;
+});
+function bindSwing() {
+  const b = $('holdBtn');
+  const start = (e) => { e.preventDefault(); mot = { peak: 0, yaw: 0, twist: 0 }; b.style.transform = 'scale(.96)'; buzz(10); };
+  const end = () => {
+    if (!mot) return; const m = mot; mot = null; b.style.transform = '';
+    if (m.peak < 60) return; // no real swing
+    send({ k: 'throw', p: clamp((m.peak - 120) / 600, 0.1, 1.1), a: clamp(-m.yaw / 25, -1, 1), c: clamp(m.twist / 250, -1, 1) }); buzz(30);
+  };
+  b.addEventListener('pointerdown', start); b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('pointerleave', end);
+}
+}
+</script>
+</body>
+</html>

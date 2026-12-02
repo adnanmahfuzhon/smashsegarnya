@@ -1,4 +1,4 @@
-// Smash Segar! — server: static files + QR + WebSocket rooms (1 big screen, 2 phone controllers)
+// Sport Segar! (Smash Segar tenis + Strike Segar bowling) — server: static files + QR + WebSocket rooms (1 big screen, 2 phone controllers)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -7,7 +7,7 @@ const QRCode = require('qrcode');
 
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -21,8 +21,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   let p = url.pathname;
-  if (p === '/') p = '/host.html';
+  if (p === '/') p = '/index.html';
+  if (p === '/tenis') p = '/host.html';
   if (p === '/play' || p === '/main') p = '/play.html';
+  if (p === '/remote') p = '/remote.html';
   const file = path.normalize(path.join(PUB, p));
   if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
@@ -45,6 +47,15 @@ const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringif
 const token = () => Math.random().toString(36).slice(2, 12);
 const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
 
+// messages from the Sport Segar phone remote / bowling controller, passed to the big screen
+function cleanB(d) {
+  if (!d || typeof d !== 'object') return null;
+  const o = { k: String(d.k || '').slice(0, 8) };
+  if (typeof d.d === 'string') o.d = d.d.slice(0, 6);
+  for (const f of ['x', 'p', 'a', 'c']) if (d[f] != null) o[f] = num(d[f], -2, 2);
+  if (d.e != null) o.e = Math.max(0, Math.min(5, Math.floor(Number(d.e) || 0)));
+  return o;
+}
 function playersInfo(room) {
   const out = {};
   for (const s of [1, 2]) {
@@ -120,6 +131,7 @@ wss.on('connection', (ws) => {
       if (m.t === 'cpu') return send(room.host, { t: 'cpu', slot });
       if (m.t === 'emote') return send(room.host, { t: 'emote', slot, e: Math.max(0, Math.min(5, Math.floor(Number(m.e) || 0))) });
       if (m.t === 'hold') return send(room.host, { t: 'hold', slot, a: m.a === 'exit' ? 'exit' : 'wait' });
+      if (m.t === 'b') return send(room.host, { t: 'b', slot, d: cleanB(m.d) });
       if (m.t === 'leave') { room.players[slot] = null; pushPlayers(room); }
     }
   });
@@ -141,4 +153,4 @@ setInterval(() => {
   }
 }, 15000);
 
-server.listen(PORT, () => console.log(`Smash Segar! jalan di http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Sport Segar! jalan di http://localhost:${PORT}`));

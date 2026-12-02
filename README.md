@@ -1,4 +1,65 @@
-# Smash Segar!
+# Sport Segar!
+
+Kumpulan game olahraga untuk event peluncuran minuman rasa buah. Layar besar menampilkan game, pemain memakai HP sebagai stik. Saat ini ada dua olahraga:
+
+- **Tenis: Smash Segar!** (detail di bawah, tidak berubah)
+- **Bowling: Strike Segar!** (baru)
+
+## Home Sport Segar
+
+Layar pertama berisi pilihan olahraga, dengan tampilan yang sama seperti home Smash Segar: logo miring, menu gelap di kiri, tombol MAIN kuning, status P1/P2, QR di kiri bawah, serta tombol Musik dan Layar penuh.
+
+1. **Pilih olahraga:** kartu Tenis, Bowling (label BARU!), dan Segera. Latar di kanan ikut berganti: lorong bowling 3D yang sedang main sendiri, atau lapangan tenis.
+2. **Pilih arena:** setelah MAIN, menu berganti ke langkah 2 dengan tombol "← Ganti olahraga". Tenis: Stadion, Pantai, Tengah Kota. Bowling: Arena Segar, Pantai, Atap Kota. Latar langsung menampilkan arena yang dipilih.
+3. **Main:** tenis membuka Smash Segar dengan lapangan yang dipilih. Bowling: **MAIN** untuk lawan komputer, **DUA PEMAIN** untuk bergantian berdua.
+
+Pilihan bisa dengan mouse, layar sentuh, keyboard (← → Enter, Esc kembali), atau dari HP P1. Pilihan terakhir diingat.
+
+![Home Sport Segar](docs/sport-home.png)
+
+![Pilih lapangan](docs/sport-pilih-lapangan.png)
+
+## Strike Segar! (bowling)
+
+- Lorong bowling 3D dengan gaya yang sama seperti tenis: garis tepi tebal, warna cerah, deretan lorong tetangga, rel pengembali bola di antara lorong, dinding bernomor di ujung lorong.
+- **Pin = botol air**, **bola = buah** (P1 jeruk, P2 stroberi, komputer apel). Semua bola sama kuatnya, beda tampilan saja.
+- **5 frame** dengan aturan skor bowling asli (strike, spare, bonus lemparan di frame terakhir). **15 detik** per lemparan.
+- Kamera di belakang bola, ikut bola setelah dilempar, lalu berhenti di depan pin.
+- Panggilan komik: **STRIKE!** (dengan cutscene), **SPARE!**, **SPLIT!**, **GOT!**, dan **SEGAR TIGA KALI!** untuk 3 strike berturut-turut.
+- **Botol Rasa:** pin merah muda di tengah. Kalau jatuh, pemain dapat skill untuk lemparan berikutnya: **Bola Jumbo** (bola membesar), **Jalur Pemandu** (garis bidik sampai pin, bola sedikit dibantu), atau **Ombak Segar** (ombak ikut menjatuhkan pin yang tersisa).
+- Hasil akhir di podium dengan tombol **Main lagi** dan **Ganti olahraga**.
+
+![Membidik](docs/bowling-bidik.png)
+
+![Strike](docs/bowling-strike.png)
+
+### Cara melempar
+
+| Cara | Kontrol |
+| --- | --- |
+| Layar sentuh / mouse di layar besar (tanpa HP) | Seret bola ke kiri atau kanan untuk posisi, lalu tekan bola dan usap ke atas ke arah pin. Makin cepat usapan, makin kencang. Usapan melengkung membuat bola melengkung. |
+| HP, mode Usap | Sama seperti di atas, tapi di layar HP. |
+| HP, mode Ayun | Tahan tombol TAHAN, ayunkan HP seperti melempar bola, lalu lepas. Kecepatan ayunan = tenaga. |
+| Keyboard | ← → posisi, A / D arah, tahan Spasi untuk tenaga lalu lepas (Q / E untuk melengkung), S skill. |
+
+### HP
+
+Scan QR di home sekali untuk semua olahraga (bowling). HP P1 menjadi remote untuk memilih olahraga dan arena. Saat giliran, HP bergetar dan menampilkan area usap atau tombol ayun. Pemain yang menunggu bisa mengirim emote (Suka, Haha, Panas!, Segar!) yang terbang naik di layar besar. Tenis memakai QR-nya sendiri di layar tenis.
+
+![HP](docs/hp-sport.png)
+
+## Alamat
+
+| Halaman | Server Node | GitHub Pages |
+| --- | --- | --- |
+| Home Sport Segar + bowling | `/` | `index.html` |
+| HP untuk home dan bowling | `/remote` | `remote.html` |
+| Tenis Smash Segar | `/host.html` atau `/tenis` | `tenis.html` |
+| HP raket tenis | `/play` | `play.html` |
+
+---
+
+# Smash Segar! (tenis)
 
 Game tenis 3D untuk event peluncuran minuman rasa buah. Layar besar menampilkan stadion tenis, pemain memakai HP sebagai raket.
 
