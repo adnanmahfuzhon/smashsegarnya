@@ -709,8 +709,15 @@ function musTrack(k){if(music[k]!==undefined)return music[k];const a=new Audio('
   a.addEventListener('error',()=>{music[k]=null;if(musKey===k)musKey=null});music[k]=a;return a}
 function musPick(k){let n=0;while(k&&musTrack(k)===null&&n++<3)k=MUSIC_FB[k];return k&&music[k]?k:null}
 function musicTick(dt){if(!ac)return;const want=musOn?musPick(cine&&cine.type==='podium'?'win':mode==='demo'?'home':theme):null;
-  if(want!==musKey){musKey=want;if(want){const a=music[want];if(a.paused){if(want==='win')a.currentTime=0;a.play().catch(()=>{})}}}
+  if(want!==musKey){musKey=want;if(want){const a=music[want];if(a.paused){if(want==='win')a.currentTime=0;musPlay(a)}}}
+  else if(want){const a=music[want];if(a&&a.paused&&!a._pend&&T-(a._try||0)>1){if(!(want==='win'&&a.ended))musPlay(a)}}
   for(const k in music){const a=music[k];if(!a)continue;const tgt=k===musKey?(cine&&cine.type==='fin'?0.25:0.5):0;a._v+=(tgt-a._v)*Math.min(1,dt*2.5);if(Math.abs(a._v-tgt)<0.005)a._v=tgt;a.volume=clamp(a._v,0,1);if(tgt===0&&a._v===0&&!a.paused)a.pause()}}
+function musPlay(a){a._try=T;a._pend=true;try{const pr=a.play();if(pr&&pr.then)pr.then(()=>{a._pend=false},()=>{a._pend=false});else a._pend=false}catch(e){a._pend=false}}
+/* iOS/Safari only lets an <audio> start inside a tap: on every tap, start the wanted track, and on the first tap
+   unlock every track (play+pause at volume 0) so later theme changes can start without another tap. */
+let musUnlocked=false;
+function musGesture(){if(!musOn)return;try{if(!musUnlocked){musUnlocked=true;for(const k of ['home','stadium','beach','city','win']){const a=musTrack(k);if(!a||a===music[musKey])continue;a.volume=0;const pr=a.play();if(pr&&pr.then)pr.then(()=>{if(k!==musKey){a.pause()}}).catch(()=>{})}}
+  const a=musKey&&music[musKey];if(a&&a.paused)musPlay(a)}catch(e){}}
 function setMusic(on){musOn=on;try{localStorage.setItem('ssMusic',on?'1':'0')}catch(e){}const b=document.getElementById('musBtn');if(b)b.textContent=on?'🔊 Musik':'🔇 Musik'}
 const SFX_FILES=['hit','power','bounce','call','pop','dash','point','win','fin1','fin2','fin3'],sfxBuf={};let sfxLoaded=false;
 function loadSfx(){if(sfxLoaded||!ac)return;sfxLoaded=true;SFX_FILES.forEach(n=>fetch('audio/sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ac.decodeAudioData(b)).then(d=>{if(d)sfxBuf[n]=d}).catch(()=>{}))}
@@ -930,7 +937,7 @@ function chargeRelease(k,p,kind,dir){if(!chg[k])return;const h=(performance.now(
 function reqDash(){if(mode==='demo')return;if(GUEST()){netSend({t:'dash'});return}const p=players[LP()];if(p)p.dashReq=T}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();loadSfx()}catch(e){}}
-$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('goOnl').onclick=()=>{onlMsg('');onlState('pick')};$('onlBack').onclick=onlBack;$('onlCancel').onclick=()=>{MM=null;netClose();onlMsg('');onlState('pick')};$('onlHost').onclick=()=>{initAudio();onlineHost()};$('onlMatch').onclick=()=>{initAudio();onlineMatch()};$('onlJoin').onclick=()=>{initAudio();onlineJoin()};$('onlCode').addEventListener('keydown',e=>{if(e.key==='Enter'){initAudio();onlineJoin()}});$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);addEventListener('pointerdown',phoneFull);document.addEventListener('fullscreenchange',fsCls);document.addEventListener('webkitfullscreenchange',fsCls);if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone)$('rotIos').classList.remove('hide');
+$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('goOnl').onclick=()=>{onlMsg('');onlState('pick')};$('onlBack').onclick=onlBack;$('onlCancel').onclick=()=>{MM=null;netClose();onlMsg('');onlState('pick')};$('onlHost').onclick=()=>{initAudio();onlineHost()};$('onlMatch').onclick=()=>{initAudio();onlineMatch()};$('onlJoin').onclick=()=>{initAudio();onlineJoin()};$('onlCode').addEventListener('keydown',e=>{if(e.key==='Enter'){initAudio();onlineJoin()}});$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);addEventListener('pointerdown',musGesture);addEventListener('keydown',musGesture);addEventListener('pointerdown',phoneFull);document.addEventListener('fullscreenchange',fsCls);document.addEventListener('webkitfullscreenchange',fsCls);if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone)$('rotIos').classList.remove('hide');
 const touchV={x:0,z:0};
 {const st=$('stick'),kn=$('knob'),zL=$('zL'),zR=$('zR');let id=null,cx=0,cy=0,lowT=0,armed=false,lastUp=-1e9;
   const dashFx=()=>{st.classList.remove('dashed');void st.offsetWidth;st.classList.add('dashed')};
