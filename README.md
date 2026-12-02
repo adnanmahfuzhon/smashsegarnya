@@ -113,6 +113,8 @@ Dua orang di tempat berbeda bisa bertanding lewat internet.
 
 **Cari lawan acak:** klik **CARI LAWAN** untuk dipasangkan dengan pemain lain yang juga sedang menekan CARI LAWAN, tanpa perlu kode. Game bergantian mencoba masuk ke antrian pemain yang sedang menunggu, lalu ikut menunggu beberapa detik kalau belum ada, sampai dua pemain bertemu. Biasanya butuh beberapa detik sampai setengah menit. Kalau dalam 90 detik belum ada yang mencari, muncul pesan untuk mencoba lagi. **Batalkan** menghentikan pencarian kapan saja. Siapa yang jadi P1 dan lapangan mana yang dipakai ditentukan otomatis: lapangan mengikuti pilihan pemain yang kebagian jadi P1. Tidak perlu server tambahan, antriannya memakai beberapa slot tetap di PeerJS, jadi kalau banyak orang mencari bersamaan bisa ada yang perlu menunggu sedikit lebih lama.
 
+**Jalur koneksi:** kalau game dibuka dari server sendiri (Node), semua data online lewat server itu (WebSocket), jadi tetap jalan di jaringan seluler atau Wi-Fi kantor yang memblokir koneksi langsung. Kedua pemain harus membuka alamat server yang sama. Versi GitHub Pages tidak punya server, jadi memakai koneksi langsung lewat PeerJS yang bisa gagal di sebagian jaringan seluler. Aturan ini berlaku untuk tenis dan bowling.
+
 Cara main di tiap tempat bebas:
 
 - **Laptop/TV + HP sebagai raket:** buka game di laptop atau TV, lalu pindai QR di pojok kiri bawah dengan HP (mode Kontroler atau Sensor), atau pakai keyboard.

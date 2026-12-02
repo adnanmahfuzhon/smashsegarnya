@@ -66,13 +66,46 @@ function playersInfo(room) {
 }
 function pushPlayers(room) { send(room.host, { t: 'players', players: playersInfo(room) }); }
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+// ---- online relay: two places playing together through this server (public/peer-relay.js) ----
+const peers = new Map(); // id -> ws
+const links = new Map(); // cid -> { a: ws, b: ws }
+const PID = /^[A-Za-z0-9_-]{1,64}$/;
+function relay(ws, m) {
+  if (m.a === 'reg') {
+    let id = typeof m.id === 'string' && PID.test(m.id) ? m.id : null;
+    if (id && peers.has(id) && peers.get(id) !== ws) return send(ws, { t: 'pr', a: 'err', type: 'unavailable-id', msg: 'ID "' + id + '" is taken' });
+    if (!id) do { id = token() + token(); } while (peers.has(id));
+    if (ws.pid && ws.pid !== id) peers.delete(ws.pid);
+    ws.pid = id; peers.set(id, ws); return send(ws, { t: 'pr', a: 'open', id });
+  }
+  if (!ws.pid) return;
+  const cid = typeof m.cid === 'string' ? m.cid.slice(0, 40) : '';
+  if (!cid) return;
+  if (m.a === 'conn') {
+    const to = typeof m.to === 'string' ? m.to : '', t = peers.get(to);
+    if (!t || t === ws || links.has(cid)) return send(ws, { t: 'pr', a: 'err', type: 'peer-unavailable', cid, msg: 'Could not connect to peer ' + to });
+    links.set(cid, { a: ws, b: t }); (ws.links = ws.links || new Set()).add(cid); (t.links = t.links || new Set()).add(cid);
+    send(t, { t: 'pr', a: 'conn', cid, from: ws.pid }); return send(ws, { t: 'pr', a: 'copen', cid });
+  }
+  const L = links.get(cid); if (!L || (L.a !== ws && L.b !== ws)) return;
+  const other = L.a === ws ? L.b : L.a;
+  if (m.a === 'data' && typeof m.d === 'string') return send(other, { t: 'pr', a: 'data', cid, d: m.d });
+  if (m.a === 'close') { unlink(cid); return send(other, { t: 'pr', a: 'close', cid }); }
+}
+function unlink(cid) { const L = links.get(cid); if (!L) return; links.delete(cid); L.a.links && L.a.links.delete(cid); L.b.links && L.b.links.delete(cid); }
+function relayGone(ws) {
+  if (ws.pid && peers.get(ws.pid) === ws) peers.delete(ws.pid);
+  for (const cid of ws.links || []) { const L = links.get(cid); if (!L) continue; const other = L.a === ws ? L.b : L.a; unlink(cid); send(other, { t: 'pr', a: 'close', cid }); }
+}
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 32768 });
 wss.on('connection', (ws) => {
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
   ws.on('message', (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    if (m.t === 'pr') return relay(ws, m);
 
     // ---------- big screen ----------
     if (m.t === 'host') {
@@ -136,6 +169,7 @@ wss.on('connection', (ws) => {
     }
   });
   ws.on('close', () => {
+    relayGone(ws);
     const room = ws.code && rooms.get(ws.code);
     if (!room) return;
     if (ws.role === 'player' && room.players[ws.slot]?.ws === ws) { send(room.host, { t: 'in', slot: ws.slot, x: 0, z: 0 }); pushPlayers(room); }
