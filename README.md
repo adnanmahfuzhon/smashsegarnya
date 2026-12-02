@@ -11,7 +11,9 @@ Layar pertama berisi pilihan olahraga, dengan tampilan yang sama seperti home Sm
 
 1. **Pilih olahraga:** kartu Tenis, Bowling (label BARU!), dan Segera. Latar di kanan ikut berganti: lorong bowling 3D yang sedang main sendiri, atau lapangan tenis.
 2. **Pilih arena:** setelah MAIN, menu berganti ke langkah 2 dengan tombol "← Ganti olahraga". Tenis: Stadion, Pantai, Tengah Kota. Bowling: Arena Segar, Pantai, Atap Kota. Latar langsung menampilkan arena yang dipilih.
-3. **Main:** tenis membuka Smash Segar dengan lapangan yang dipilih. Bowling: **MAIN** untuk lawan komputer, **DUA PEMAIN** untuk bergantian berdua.
+3. **Main:** **MAIN** untuk lawan komputer, **DUA PEMAIN** untuk berdua di layar ini, **ONLINE** untuk lawan teman dari tempat lain (CARI LAWAN, BUAT ROOM, atau GABUNG dengan kode 4 huruf). Berlaku untuk tenis dan bowling.
+
+Tenis langsung mulai dari home ini tanpa menu Smash Segar. HP yang sudah tersambung tetap di room yang sama dan otomatis berubah jadi raket, tanpa scan ulang. Pertandingan dimulai begitu HP siap (atau tekan MULAI). Setelah selesai, atau tekan Esc, layar dan HP kembali ke home Sport Segar.
 
 Pilihan bisa dengan mouse, layar sentuh, keyboard (← → Enter, Esc kembali), atau dari HP P1. Pilihan terakhir diingat.
 
@@ -44,7 +46,7 @@ Pilihan bisa dengan mouse, layar sentuh, keyboard (← → Enter, Esc kembali), 
 
 ### HP
 
-Scan QR di home sekali untuk semua olahraga (bowling). HP P1 menjadi remote untuk memilih olahraga dan arena. Saat giliran, HP bergetar dan menampilkan area usap atau tombol ayun. Pemain yang menunggu bisa mengirim emote (Suka, Haha, Panas!, Segar!) yang terbang naik di layar besar. Tenis memakai QR-nya sendiri di layar tenis.
+Scan QR di home sekali untuk semua olahraga (bowling). HP P1 menjadi remote untuk memilih olahraga dan arena. Saat giliran, HP bergetar dan menampilkan area usap atau tombol ayun. Pemain yang menunggu bisa mengirim emote (Suka, Haha, Panas!, Segar!) yang terbang naik di layar besar. Saat tenis dipilih, HP otomatis berubah jadi raket, lalu kembali jadi remote setelah tenis selesai.
 
 ![HP](docs/hp-sport.png)
 

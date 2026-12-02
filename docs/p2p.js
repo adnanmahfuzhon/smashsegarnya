@@ -38,7 +38,7 @@
   /* ---------- big screen: hosts the room ---------- */
   class HostWS extends FakeWS {
     _handle(m) {
-      if (m.t === 'host') return this._open(typeof m.code === 'string' && /^[A-Z]{4}$/.test(m.code) ? m.code : newCode(), 0);
+      if (m.t === 'host') { const want = typeof m.code === 'string' && /^[A-Z]{4}$/.test(m.code) ? m.code : null; this.want = want; return this._open(want || newCode(), 0); }
       if (!this.room) return;
       const R = this.room;
       if (m.t === 'toPlayer') { const p = R.players[m.slot]; if (p) this._to(p, m.msg); }
@@ -56,7 +56,9 @@
       });
       peer.on('connection', (conn) => this._conn(conn));
       peer.on('error', (err) => {
-        if (err && err.type === 'unavailable-id' && tries < 5) { peer.destroy(); return this._open(newCode(), tries + 1); }
+        // the same code is kept when moving between the Sport Segar home and a game page: the previous page may still hold it for a moment
+        if (err && err.type === 'unavailable-id' && this.want === code && tries < 10) { peer.destroy(); return setTimeout(() => this._open(code, tries + 1), 1000); }
+        if (err && err.type === 'unavailable-id' && tries < 15) { peer.destroy(); return this._open(newCode(), tries + 1); }
         if (err && (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed')) { try { peer.destroy(); } catch (e) {} this._drop(); }
       });
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
@@ -103,6 +105,7 @@
   }
 
   /* ---------- phone: connects to the big screen ---------- */
+  const HANDOFF = /[?&]h=1\b/.test(location.search) ? Date.now() + 30000 : 0;
   class PhoneWS extends FakeWS {
     _handle(m) {
       if (m.t === 'join') {
@@ -117,7 +120,7 @@
       const go = () => {
         const conn = this.peer.connect(PREFIX + code, { reliable: true });
         let ok = false;
-        const fail = setTimeout(() => { if (!ok) { try { conn.close(); } catch (e) {} this._emit({ t: 'error', reason: 'room', text: 'Layar besar tidak ditemukan. Cek kode di layar besar, lalu coba lagi.' }); } }, 12000);
+        const fail = setTimeout(() => { if (!ok) { try { conn.close(); } catch (e) {} if (Date.now() < HANDOFF) return go(); this._emit({ t: 'error', reason: 'room', text: 'Layar besar tidak ditemukan. Cek kode di layar besar, lalu coba lagi.' }); } }, Date.now() < HANDOFF ? 4000 : 12000);
         conn.on('open', () => { ok = true; clearTimeout(fail); this.conn = conn; if (this.pending) { conn.send(JSON.stringify(this.pending)); this.pending = null; } });
         conn.on('data', (raw) => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; } this._emit(m); });
         conn.on('close', () => { if (this.conn === conn) { this.conn = null; this._drop(); } });
@@ -126,7 +129,7 @@
       this.peer = new Peer(OPTS);
       this.peer.on('open', go);
       this.peer.on('error', (err) => {
-        if (err && err.type === 'peer-unavailable') this._emit({ t: 'error', reason: 'room', text: 'Kode ruang tidak ditemukan. Cek lagi kode di layar besar.' });
+        if (err && err.type === 'peer-unavailable') { if (Date.now() < HANDOFF) return; /* the connect timeout above tries again */ this._emit({ t: 'error', reason: 'room', text: 'Kode ruang tidak ditemukan. Cek lagi kode di layar besar.' }); }
         else if (err && (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error')) this._drop();
       });
     }

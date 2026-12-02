@@ -294,6 +294,10 @@ function connect() {
       if (m.reason === 'room') $('codewrap').hidden = false;
       if (joined) { joined = false; show('join'); }
     }
+    if (m.t === 'v') { // Sport Segar home took the screen back: become its remote again, same room, no new scan
+      try { sessionStorage.setItem('sportTok', store.get('ssTok_' + code) || ''); sessionStorage.setItem('sportSlot', String(slot || '')); } catch (e) {}
+      ws.onclose = null; location.href = (window.SS_P2P ? 'remote.html' : '/remote') + '?c=' + code + '&h=1'; return;
+    }
     if (m.t === 'state') render(m);
     if (m.t === 'buzz') vib(m.p);
     if (m.t === 'hold') { $('holdP').hidden = !m.on; $('holdP').classList.toggle('waiting', !m.asked); if (m.on) vib([80, 60, 80]); }

@@ -166,6 +166,8 @@ body.phone #skillBtn{width:64px;height:64px;right:max(110px,calc(env(safe-area-i
 #knob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#0a7cff 60%);border:2px solid var(--ink)}
 #swingBtn{position:absolute;right:max(24px,env(safe-area-inset-right,0px));bottom:max(36px,env(safe-area-inset-bottom,0px));width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd08a,#ff5a1f 65%);border:3px solid var(--ink);color:#fff;font-size:22px;pointer-events:auto;box-shadow:0 4px 0 var(--ink)}
 .hide{display:none!important}
+body.sportin #menu .mside>:not(.logo):not(.mwave):not(.pchips):not(#onl):not(#sportGo),body.sportin #menu .mqr{display:none!important}
+#sportGo{display:grid;gap:10px}#sportMsg{margin:0;color:#fff;font-weight:700;font-size:15px;background:rgba(10,30,60,.6);border-radius:12px;padding:8px 12px}
 .lob{width:min(860px,100%);gap:12px}
 .qrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .qc{border:3px solid var(--ink);border-radius:18px;overflow:hidden;display:grid;justify-items:center;gap:6px;padding-bottom:10px;background:#fff;transition:transform .2s}
@@ -322,6 +324,7 @@ body.phone.isfs #fsTop{display:none}
 <div id="menu">
   <div class="mside">
     <h1 class="logo rb">Smash<br><em>Segar!</em></h1>
+    <div id="sportGo" class="hide"><p id="sportMsg"></p><button class="mbig" type="button" id="sportStart"><b class="rb">MULAI</b><span>Tekan Enter</span></button><button class="mt" type="button" id="sportBack"><b>← SPORT SEGAR</b><span>Ganti olahraga</span></button></div>
     <div class="mwave"></div>
     <p class="mlead">Tenis 3D untuk dua pemain. Pindai QR di pojok kiri bawah dengan HP, lalu pegang HP seperti raket.</p>
     <div class="pchips"><span class="pchip" id="q1"><i>P1</i><b id="st1">Menunggu pemain…</b></span><span class="pchip" id="q2"><i class="c2">P2</i><b id="st2">Menunggu pemain…</b></span></div>
@@ -942,6 +945,8 @@ addEventListener('resize',resize);
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;
   if(e.code==='KeyF'){toggleFs();return}
   if(mode==='demo'&&e.code==='KeyT'){cycleTheme();return}
+  if(SPORT&&mode==='demo'&&(e.code==='Escape'||e.code==='Backspace')){toHub();return}
+  if(SPW&&mode==='demo'&&(e.code==='Enter'||e.code==='Space')){sportGo();return}
   if(e.code==='Escape'&&mode==='demo'){$('how').classList.add('hide');if(!$('onl').classList.contains('hide'))onlBack();return}
   if(e.code==='Escape'&&mode!=='demo'){toLobby();return}
   if(mode==='demo'&&e.code==='Digit1'){initAudio();startMode('cpu');return}
@@ -959,7 +964,7 @@ function chargeRelease(k,p,kind,dir){if(!chg[k])return;const h=(performance.now(
 function reqDash(){if(mode==='demo')return;if(GUEST()){netSend({t:'dash'});return}const p=players[LP()];if(p)p.dashReq=T}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();loadSfx()}catch(e){}}
-$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('goOnl').onclick=()=>{onlMsg('');onlState('pick')};$('onlBack').onclick=onlBack;$('onlCancel').onclick=()=>{MM=null;netClose();onlMsg('');onlState('pick')};$('onlHost').onclick=()=>{initAudio();onlineHost()};$('onlMatch').onclick=()=>{initAudio();onlineMatch()};$('onlJoin').onclick=()=>{initAudio();onlineJoin()};$('onlCode').addEventListener('keydown',e=>{if(e.key==='Enter'){initAudio();onlineJoin()}});$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);addEventListener('pointerdown',musGesture);addEventListener('keydown',musGesture);addEventListener('pointerdown',phoneFull);document.addEventListener('fullscreenchange',fsCls);document.addEventListener('webkitfullscreenchange',fsCls);if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone)$('rotIos').classList.remove('hide');
+$('goCpu').onclick=()=>{initAudio();startMode('cpu')};$('goOnl').onclick=()=>{onlMsg('');onlState('pick')};$('onlBack').onclick=onlBack;$('onlCancel').onclick=()=>{MM=null;netClose();onlMsg('');if(SPORT)return toHub();onlState('pick')};$('sportStart').onclick=sportGo;$('sportBack').onclick=toHub;$('onlHost').onclick=()=>{initAudio();onlineHost()};$('onlMatch').onclick=()=>{initAudio();onlineMatch()};$('onlJoin').onclick=()=>{initAudio();onlineJoin()};$('onlCode').addEventListener('keydown',e=>{if(e.key==='Enter'){initAudio();onlineJoin()}});$('howBtn').onclick=()=>$('how').classList.toggle('hide');$('howClose').onclick=()=>$('how').classList.add('hide');$('fsTop').onclick=()=>toggleFs();$('go2p').onclick=()=>{initAudio();startMode('2p')};$('menuBtn').onclick=()=>toLobby();addEventListener('pointerdown',initAudio);addEventListener('pointerdown',musGesture);addEventListener('keydown',musGesture);addEventListener('pointerdown',phoneFull);document.addEventListener('fullscreenchange',fsCls);document.addEventListener('webkitfullscreenchange',fsCls);if(/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone)$('rotIos').classList.remove('hide');
 const EMO=['😜','🔥','😂','😱','👏','😎'],EMO_N=['Ledek','Semangat','Ngakak','Kaget','Tepuk','Keren'];
 const touchV={x:0,z:0};
 {const st=$('stick'),kn=$('knob'),zL=$('zL'),zR=$('zR');let id=null,cx=0,cy=0,lowT=0,armed=false,lastUp=-1e9;
@@ -1034,6 +1039,18 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000
 /* ---------- network: phones as controllers ---------- */
 let ws=null,code=null,netOK=false,autoT=0,overT=0;
 try{code=sessionStorage.getItem('ssCode')}catch(e){}
+/* opened from the Sport Segar home (?sport=cpu|2p|match|host|join&p=phones&c=code): skip this menu, return to the home after */
+const SPQ=new URLSearchParams(location.search),SPORT=SPQ.get('sport'),HUB_URL=window.SS_P2P?'index.html':'/';let SPW=null;
+function toHub(){if(NET)netClose();SPW=null;location.href=HUB_URL}
+function sportBoot(){document.body.classList.add('sportin');
+  if(['match','host','join'].includes(SPORT)){onlMsg('');onlState('pick');if(SPORT==='match')onlineMatch();else if(SPORT==='host')onlineHost();else{$('onlCode').value=(SPQ.get('c')||'').toUpperCase();onlineJoin()}return}
+  const m=SPORT==='2p'?'2p':'cpu',had=(SPQ.get('p')||'').split('').map(Number).filter(s=>s===1||s===2),need=m==='cpu'?had.filter(s=>s===1):had;
+  if(!need.length){initAudio();startMode(m);return}
+  SPW={m,need,t0:Date.now()};$('sportGo').classList.remove('hide');sportCheck();setTimeout(()=>{if(SPW)sportGo()},40000)}
+function sportCheck(){if(!SPW)return;const left=SPW.need.filter(s=>!phoneOn(s));
+  if(!left.length){sportGo();return}
+  $('sportMsg').textContent=(SPW.m==='2p'?'Dua pemain':'Lawan komputer')+' · '+left.map(s=>'P'+s).join(' & ')+' pilih cara kontrol di HP. Pertandingan mulai otomatis, atau tekan MULAI.'}
+function sportGo(){if(!SPW)return;if(mode!=='demo'){SPW=null;$('sportGo').classList.add('hide');return}const m=SPW.m;SPW=null;$('sportGo').classList.add('hide');initAudio();startMode(m)}
 const phones={1:null,2:null},remote={1:{x:0,z:0,ready:false},2:{x:0,z:0,ready:false}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function sendWS(m){if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))}
@@ -1061,6 +1078,7 @@ function renderCodes(){$('code').textContent=code;$('joinhost').textContent=PLAY
 function onPlayers(){for(const s of[1,2]){const p=phones[s];$('q'+s).classList.toggle('on',!!p);
     $('st'+s).innerHTML=!p?'Menunggu pemain…':!p.online?'<span class="bad">'+esc(p.name)+' menyambung ulang…</span>':remote[s].ready?'<span class="ok">✓ '+esc(p.name)+' siap</span>':esc(p.name)+' sedang kalibrasi…'}
   if(mode!=='demo'){holdCheck();return sendPhones()}
+  if(SPORT){sportCheck();return sendPhones()}
   clearTimeout(autoT);
   if(phoneOn(1)&&phoneOn(2)){$('lobbymsg').textContent='Dua pemain siap! Pertandingan mulai dalam 3 detik…';autoT=setTimeout(()=>{initAudio();startMode('2p')},3000)}
   else if(phoneOn(1))$('lobbymsg').textContent='Pemain 1 siap. Pilih "Lawan Komputer" di HP, atau tunggu Pemain 2.';
@@ -1077,7 +1095,7 @@ function onOver(winner){let any=false;for(const s of[1,2]){if(!phones[s])continu
     toPlayer(s,{t:'result',win:winner===i,gm:players[i].games,go:players[1-i].games})}
   if(any&&mode!=='online'){$('subT').textContent=players[0].games+' – '+players[1].games+' game · kembali ke lobi dalam 10 detik';overT=setTimeout(toLobby,10000)}}
 function phoneName(i){if(mode==='online')return i===LP()&&phones[1]?phones[1].name:null;const s=i+1;return phones[s]&&(mode==='2p'||s===1)?phones[s].name:null}
-function toLobby(){if(NET)netClose();const used=[1,2].filter(s=>phones[s]&&(mode==='2p'||s===1));if(mode!=='demo'&&used.length)sendWS({t:'kick',slots:used});startMode('demo')}
+function toLobby(){if(SPORT)return toHub();if(NET)netClose();const used=[1,2].filter(s=>phones[s]&&(mode==='2p'||s===1));if(mode!=='demo'&&used.length)sendWS({t:'kick',slots:used});startMode('demo')}
 function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement}
 function fsCls(){document.body.classList.toggle('isfs',!!fsEl());lockLand()}
 function lockLand(){try{const o=screen.orientation;if(o&&o.lock&&fsEl())o.lock('landscape').catch(()=>{})}catch(e){}}
@@ -1101,7 +1119,7 @@ function slotP(s){return mode==='online'?(s===1?players[LP()]:null):players[s-1]
 function netSend(m){try{if(NET&&NET.conn&&NET.conn.open)NET.conn.send(JSON.stringify(m))}catch(e){}}
 function again(){if(GUEST())netSend({t:'again'});else startMode(mode)}
 function onlState(st){const o=$('onl');o.classList.toggle('hide',st==='off');o.classList.toggle('wait',st==='wait');$('onlCancel').classList.toggle('hide',st!=='wait')}
-function onlBack(){MM=null;netClose();onlMsg('');onlState('off')}
+function onlBack(){if(SPORT)return toHub();MM=null;netClose();onlMsg('');onlState('off')}
 function onlMsg(h){const el=$('onlMsg');el.innerHTML=h;el.classList.toggle('hide',!h)}
 function netClose(){const n=NET;NET=null;SN=null;if(!n)return;try{n.conn&&n.conn.close()}catch(e){}try{n.peer&&n.peer.destroy()}catch(e){}}
 function netLost(){if(!NET)return;const inGame=mode==='online';netClose();onlMsg('<span class="bad">Koneksi dengan lawan terputus. Buat room baru atau gabung lagi.</span>');onlState('pick');
@@ -1408,7 +1426,7 @@ function grant(p,b){b.active=false;b.g.visible=b.ring.visible=b.label.visible=fa
   bubble(p,d.name+'!','',1600,'#fff',type);hud()}
 function animBonus(T,dt){bonuses.forEach(b=>{if(!b.active)return;b.g.position.y=0.55+Math.sin(T*2.5)*0.1;b.g.rotation.y+=dt*1.6;b.halo.material.opacity=0.55+Math.sin(T*6)*0.25;b.ring.scale.setScalar(1+Math.sin(T*5)*0.08)})}
 
-function boot(){setMusic(musOn);document.getElementById('musBtn').onclick=e=>{e.stopPropagation();initAudio();setMusic(!musOn)};addEventListener('keydown',initAudio);makeTextures();buildBonus();buildBoards();grab(ENV.stadium,buildStands);buildDecor();buildThemes();startMode('demo');connect();requestAnimationFrame(frame)}
+function boot(){setMusic(musOn);document.getElementById('musBtn').onclick=e=>{e.stopPropagation();initAudio();setMusic(!musOn)};addEventListener('keydown',initAudio);makeTextures();buildBonus();buildBoards();grab(ENV.stadium,buildStands);buildDecor();buildThemes();startMode('demo');connect();if(SPORT)sportBoot();requestAnimationFrame(frame)}
 const fontReady=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('italic 800 60px Rubik'),document.fonts.load('700 20px Fredoka')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
 fontReady.then(boot,boot);
 }
