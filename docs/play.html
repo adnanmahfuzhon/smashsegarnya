@@ -84,6 +84,40 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px soli
 #skillBtn:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
 body.motion .pad{display:none}
 body:not(.motion) #skillBtn{display:none}
+
+/* ===== pad controller: landscape gamepad (left half = floating stick, right half = AYUN drag) ===== */
+body.pad #ctrl{display:block;padding:0}
+body.pad .top{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:3;pointer-events:none}
+body.pad .top .who{font-size:14px;padding:1px 12px}
+body.pad .score{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;grid-template-columns:auto auto auto;border-radius:999px;padding:4px 16px;gap:10px;pointer-events:none}
+body.pad .score>div{display:flex;align-items:baseline;gap:6px}body.pad .score>div:last-child{flex-direction:row-reverse}
+body.pad .score .v{font-size:24px}body.pad .score .n{font-size:12px;max-width:16vw}body.pad .score .g{font-size:11px}
+body.pad .vs{font-size:16px}
+body.pad #mid{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);z-index:3;gap:6px;width:min(46vw,380px);pointer-events:none}
+body.pad #cst{font-size:15px;padding:5px 14px;border-width:2px;border-radius:999px}
+body.pad #swFb{font-size:14px!important;min-height:1.2em}
+body.pad #lobbyBox{pointer-events:auto;background:#ffffffe8;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;width:min(46vw,380px)}
+body.pad #lobbyTxt{font-size:16px!important}body.pad #lobbyBox .btn{font-size:17px;padding:8px 14px}
+body.pad #ctrl>div:last-child{position:absolute;inset:0}
+body.pad .pad{position:absolute;inset:0;display:block}
+body.pad #zL,body.pad #zR{position:absolute;top:0;bottom:0;width:50%;touch-action:none}body.pad #zL{left:0}body.pad #zR{right:0}
+body.pad #zL::after,body.pad #zR::after{content:"";position:absolute;top:22%;bottom:10%;width:2px;background:repeating-linear-gradient(transparent 0 8px,rgba(18,35,58,.12) 8px 16px)}body.pad #zL::after{right:0}body.pad #zR::after{display:none}
+body.pad #stick{position:absolute;left:max(36px,calc(env(safe-area-inset-left) + 20px));bottom:max(24px,env(safe-area-inset-bottom));width:min(34vh,150px);pointer-events:none;opacity:.7;transition:opacity .15s}
+body.pad #stick.on{opacity:1}body.pad #stick span{display:none}
+body.pad #swingBtn{position:absolute;right:max(36px,calc(env(safe-area-inset-right) + 20px));bottom:max(30px,env(safe-area-inset-bottom));width:min(30vh,120px);font-size:20px;pointer-events:none}
+body.pad #swingBtn.on{transform:scale(.94)}
+body.pad #skillBtn{display:grid;place-content:center;position:absolute;right:calc(max(36px,calc(env(safe-area-inset-right) + 20px)) + min(30vh,120px) + 18px);bottom:max(30px,env(safe-area-inset-bottom));width:min(22vh,88px);min-height:0;aspect-ratio:1;border-radius:50%;font-size:15px;z-index:2;padding:0}
+body.pad #skillBtn small{font-size:9px;margin-top:2px;max-width:76px}
+body.pad .ctrlHint,body.pad #ctrlHint{position:absolute;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));font-size:11px;pointer-events:none;opacity:.8}
+body.pad .zlab{position:absolute;top:30%;font:700 13px "Fredoka",Arial,sans-serif;color:rgba(18,35,58,.38);pointer-events:none;text-align:center;width:50%}body.pad .zlab.l{left:0}body.pad .zlab.r{right:0}
+#aimArr{position:absolute;left:50%;top:50%;height:9px;margin-top:-4.5px;width:0;transform-origin:0 50%;background:#fff;border:2px solid var(--ink);border-radius:6px;opacity:0;pointer-events:none}
+#aimArr::after{content:"";position:absolute;right:-13px;top:50%;margin-top:-10px;border-left:15px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent}
+#aimArr[data-k=lob]{background:#ffe14d}#aimArr[data-k=lob]::after{border-left-color:#ffe14d}
+#rotPad{display:none;position:fixed;inset:0;z-index:9;background:linear-gradient(160deg,#0a6fd6,#063a8c);color:#fff;place-items:center;text-align:center;padding:24px;font-size:16px}
+#rotPad .rph{width:46px;height:80px;border:5px solid #fff;border-radius:10px;margin:0 auto 20px;animation:rotph 1.8s ease-in-out infinite}
+@keyframes rotph{0%,20%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+#rotPad b{display:block;font-size:22px;margin-bottom:6px}
+@media (orientation:portrait){body.pad.inctrl #rotPad{display:grid}}
 /* calibration guide: hand holding the phone like a racket handle + the swing path */
 .calfig{width:min(300px,86vw);height:auto;justify-self:center;background:linear-gradient(#eaf6ff,#fff);border:3px solid var(--ink);border-radius:18px;overflow:hidden}
 .calfig .path{fill:none;stroke:var(--pc);stroke-width:5;stroke-linecap:round;stroke-dasharray:3 12;opacity:0;animation:cfDash 1s linear infinite}
@@ -137,7 +171,7 @@ body:not(.motion) #skillBtn{display:none}
   <div class="card panel">
     <span class="who rb" id="who1">PEMAIN 1</span>
     <h2 style="margin:0">Pilih cara main</h2>
-    <button class="choice" id="pickPad" type="button"><b class="rb">🎮 Kontroler</b><span>Analog untuk lari, tombol AYUN untuk memukul. Ambil botol dengan jalan ke botolnya.</span></button>
+    <button class="choice" id="pickPad" type="button"><b class="rb">🎮 Kontroler</b><span>HP dipegang miring seperti stik game: kiri untuk lari, kanan untuk memukul, plus tombol SKILL.</span></button>
     <button class="choice" id="sensBtn" type="button"><b class="rb">📱 Sensor</b><span>Karakter lari sendiri mengejar bola. Kamu cukup mengayun HP seperti raket, plus satu tombol SKILL.</span></button>
     <div class="err" id="serr"></div>
   </div>
@@ -195,13 +229,14 @@ body:not(.motion) #skillBtn{display:none}
   <div>
     <div class="pad">
       <div id="stick"><span style="top:6px;left:50%;transform:translateX(-50%)">MAJU</span><span style="bottom:6px;left:50%;transform:translateX(-50%)">MUNDUR</span><div id="knob"></div></div>
-      <button id="swingBtn" class="rb">AYUN</button>
+      <div id="zL"></div><div id="zR"></div><span class="zlab l">sentuh di sini untuk lari</span><span class="zlab r">tekan &amp; seret untuk memukul</span><button id="swingBtn" class="rb">AYUN<i id="aimArr"></i></button>
     </div>
     <button id="skillBtn" class="rb" disabled>SKILL<small id="skillTxt">Botol belum ada</small></button>
     <p class="hint" id="ctrlHint">Analog untuk bergerak · ayunkan HP untuk memukul</p>
   </div>
 </div>
 
+<div id="rotPad"><div><div class="rph"></div><b>Putar HP ke posisi miring</b>Kontroler dipakai landscape, seperti stik game</div></div>
 <div id="recon" class="over" hidden><div><div class="big">Menyambung ulang…</div>Tunggu sebentar, jangan tutup halaman ini</div></div>
 <div id="done" class="over" hidden><div class="card panel"><h2 class="title rb" style="font-size:32px" id="doneT">Terima kasih!</h2><div id="donemsg">Terima kasih sudah main!</div><button class="btn" type="button" id="again">Main lagi</button></div></div>
 
@@ -220,7 +255,7 @@ if (code) { $('jcode').value = code; $('codewrap').hidden = true; }
 if (wantSlot === 1 || wantSlot === 2) { $('slotlabel').hidden = false; $('slotlabel').firstElementChild.textContent = 'PEMAIN ' + wantSlot; setColor(wantSlot); }
 $('jname').value = store.get('ssName') || '';
 function setColor(s) { const r = document.documentElement.style; r.setProperty('--pc', s === 2 ? '#ff5a1f' : '#0a7cff'); r.setProperty('--pcl', s === 2 ? '#ffd08a' : '#9fdcff'); }
-function show(id) { for (const k of ['join', 'sensor', 'calib', 'ctrl']) $(k).hidden = k !== id; }
+function show(id) { for (const k of ['join', 'sensor', 'calib', 'ctrl']) $(k).hidden = k !== id; document.body.classList.toggle('inctrl', id === 'ctrl'); }
 function sendWS(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
 /* ===== network ===== */
@@ -289,9 +324,9 @@ function render(m) {
   $('nOp').textContent = m.opName || 'Lawan';
   [...$('pw').children].forEach((d, i) => d.classList.toggle('on', m.combo > i || m.power));
   const st = $('cst'); st.classList.toggle('pow', !!m.power); st.classList.remove('hot');
-  st.textContent = m.serve ? 'Giliran kamu servis: ayunkan HP!' : m.power ? 'POWER SHOT siap! Ayun sekuat tenaga' : 'Ayunkan HP saat bola dekat';
+  const pad = mode !== 'motion'; st.textContent = m.serve ? (pad ? 'Giliran kamu servis: tekan AYUN' : 'Giliran kamu servis: ayunkan HP!') : m.power ? (pad ? 'POWER SHOT siap! Tahan AYUN lebih lama' : 'POWER SHOT siap! Ayun sekuat tenaga') : (pad ? 'Tekan AYUN saat bola dekat' : 'Ayunkan HP saat bola dekat');
   if (m.pu && !m.serve) st.textContent = m.pu + ' aktif!' + (m.power ? ' POWER SHOT siap!' : '');
-  $('skillBtn').disabled = !m.bottle || lobby; $('skillTxt').textContent = m.bottle ? 'Ambil: ' + m.bottle : 'Botol belum ada';
+  $('skillBtn').disabled = !m.bottle || lobby; $('skillTxt').textContent = m.bottle ? (mode !== 'motion' ? m.bottle : 'Ambil: ' + m.bottle) : (mode !== 'motion' ? '—' : 'Botol belum ada');
 }
 
 /* ===== joystick (4 directions, analog) ===== */
@@ -304,13 +339,20 @@ function sendStick(force) {
   lastSent = now; sent = { x: sx, z: sz }; sendWS({ t: 'in', x: +sx.toFixed(2), z: +sz.toFixed(2) });
 }
 function moveStick(e) {
-  const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, max = r.width * 0.36;
+  const r = stick.getBoundingClientRect(), cx = fcx !== null ? fcx : r.left + r.width / 2, cy = fcx !== null ? fcy : r.top + r.height / 2, max = r.width * 0.36;
   let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy); if (l > max) { dx *= max / l; dy *= max / l; }
   knob.style.transform = `translate(${dx}px,${dy}px)`;
-  sx = dx / max; sz = -dy / max; if (Math.hypot(sx, sz) < 0.15) sx = sz = 0;
+  sx = dx / max; sz = -dy / max; { const m0 = Math.hypot(sx, sz), c = m0 < 0.12 ? 0 : Math.min(1, (m0 - 0.12) / 0.5); if (!c) sx = sz = 0; else { sx *= c / m0; sz *= c / m0; } }
   sendStick(false);
 }
+let fcx = null, fcy = 0;
 stick.addEventListener('pointerdown', (e) => { e.preventDefault(); sid = e.pointerId; stick.setPointerCapture(sid); moveStick(e); });
+/* pad mode: touch anywhere on the left half; the first touch point becomes the stick centre */
+const zL = $('zL');
+zL.addEventListener('pointerdown', (e) => { e.preventDefault(); goFull(); if (sid !== null) return; sid = e.pointerId; try { zL.setPointerCapture(sid); } catch {}
+  const w = stick.offsetWidth; fcx = e.clientX; fcy = e.clientY; stick.style.left = (fcx - w / 2) + 'px'; stick.style.top = (fcy - w / 2) + 'px'; stick.style.bottom = 'auto'; stick.classList.add('on'); moveStick(e); });
+zL.addEventListener('pointermove', (e) => { if (e.pointerId === sid) moveStick(e); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zL.addEventListener(ev, (e) => { if (e.pointerId === sid) { resetStick(); fcx = null; stick.style.left = stick.style.top = stick.style.bottom = ''; stick.classList.remove('on'); } });
 stick.addEventListener('pointermove', (e) => { if (e.pointerId === sid) moveStick(e); });
 function resetStick() { sid = null; knob.style.transform = ''; sx = sz = 0; sendStick(true); }
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(ev, (e) => { if (e.pointerId === sid) resetStick(); });
@@ -335,6 +377,17 @@ function doSwing(s, k, d) {
 let chg0 = 0;
 $('swingBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); chg0 = performance.now(); $('swingBtn').classList.add('charging'); });
 for (const ev of ['pointerup', 'pointercancel']) $('swingBtn').addEventListener(ev, () => { if (!chg0) return; const h = (performance.now() - chg0) / 1000; chg0 = 0; $('swingBtn').classList.remove('charging'); doSwing(0.4 + Math.min(1, h / 0.65) * 1.5, 'top'); });
+/* pad mode: press anywhere on the right half, drag (flick) toward where the ball should go */
+{ const zR = $('zR'), sb = $('swingBtn'), ar = $('aimArr'); let pid = null, px = 0, py = 0;
+  const aimOf = (dx, dy) => { const l = Math.hypot(dx, dy); if (l < 18) return { d: 0, k: 'top' }; if (dy > Math.abs(dx) * 1.2 && dy > 30) return { d: Math.max(-1, Math.min(1, dx / Math.max(dy, 1))) * 0.5, k: 'lob' }; return { d: Math.max(-1, Math.min(1, Math.atan2(dx, Math.max(-dy, 1)) / (Math.PI * 0.36))), k: 'top' }; };
+  zR.addEventListener('pointerdown', (e) => { e.preventDefault(); goFull(); if (pid !== null) return; pid = e.pointerId; px = e.clientX; py = e.clientY; try { zR.setPointerCapture(pid); } catch {}
+    const w = sb.offsetWidth; sb.style.left = (px - w / 2) + 'px'; sb.style.top = (py - w / 2) + 'px'; sb.style.right = sb.style.bottom = 'auto'; sb.classList.add('on', 'charging'); ar.style.opacity = 0; chg0 = performance.now(); });
+  zR.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; const dx = e.clientX - px, dy = e.clientY - py, l = Math.hypot(dx, dy); if (l < 18) { ar.style.opacity = 0; return; }
+    ar.style.width = Math.min(l, 64) + 'px'; ar.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; ar.style.opacity = 1; ar.dataset.k = aimOf(dx, dy).k; });
+  for (const ev of ['pointerup', 'pointercancel']) zR.addEventListener(ev, (e) => { if (e.pointerId !== pid) return; pid = null; ar.style.opacity = 0; sb.classList.remove('on', 'charging'); sb.style.left = sb.style.top = sb.style.right = sb.style.bottom = '';
+    const h = chg0 ? (performance.now() - chg0) / 1000 : 0; chg0 = 0; const a = aimOf(e.clientX - px, e.clientY - py); doSwing(0.4 + Math.min(1, h / 0.65) * 1.5, a.k, a.d); }); }
+/* fullscreen + landscape lock (Android); iPhone gets the rotate prompt */
+function goFull() { if (mode === 'motion') return; try { const d = document.documentElement; if (!(document.fullscreenElement || document.webkitFullscreenElement)) { const r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); const lk = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch {} }; if (r && r.then) r.then(lk).catch(() => {}); else lk(); } } catch {} }
 $('skillBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if ($('skillBtn').disabled) return; sendWS({ t: 'skill' }); vib([30, 30, 60]); $('skillBtn').disabled = true; });
 $('cpuBtn').onclick = () => { sendWS({ t: 'cpu' }); $('cpuBtn').hidden = true; $('lobbyTxt').textContent = 'Mulai lawan komputer!'; };
 
@@ -532,11 +585,11 @@ $('sensBtn').onclick = async () => {
     sensorOn = true; mode = 'motion'; startCalib();
   }, 900);
 };
-$('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; finishSetup(); };
+$('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; goFull(); finishSetup(); };
 $('skipCal').onclick = () => { rec = null; let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; if (c.normR) { normR = c.normR; normA = c.normA; } } calib = null; finishSetup(); };
 function finishSetup() {
-  ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion');
-  $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? (dirCal.def ? 'Pakai arah bawaan · ' : '') + 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = ke kiri, bawah→atas = lob, atas→bawah = smash' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin' : 'Analog untuk lari · tahan AYUN lalu lepas untuk memukul: tahan sebentar = pelan, tahan lama = kencang';
+  ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion'); document.body.classList.toggle('pad', mode !== 'motion'); document.body.classList.add('inctrl');
+  $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? (dirCal.def ? 'Pakai arah bawaan · ' : '') + 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = ke kiri, bawah→atas = lob, atas→bawah = smash' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin' : 'Tahan lebih lama = pukulan lebih kencang · sentil ke atas = lurus, serong = kiri/kanan, ke bawah = lob';
   sendWS({ t: 'ready', sensor: sensorOn, mode }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
 }
 addEventListener('contextmenu', e => e.preventDefault());
