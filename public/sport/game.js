@@ -98,7 +98,7 @@
   function sport() { return SPORTS[hub.sel]; }
   function renderHub() {
     const sp = sport(), two = hub.step === 2;
-    $('step2').classList.toggle('hide', !two); $('mgrid1').classList.toggle('hide', two); $('mgrid2').classList.toggle('hide', !two); $('go2pSub').textContent = sp.k === 'tenis' ? 'Layar kiri-kanan · tekan 2' : 'Bergantian di lorong yang sama · tekan 2';
+    $('step2').classList.toggle('hide', !two); $('mside').classList.toggle('two', two); $('mgrid1').classList.toggle('hide', two); $('mgrid2').classList.toggle('hide', !two); $('go2pSub').textContent = sp.k === 'tenis' ? 'Layar kiri-kanan · tekan 2' : 'Bergantian di lorong yang sama · tekan 2';
     $('clbl').textContent = two ? 'PILIH ' + sp.step.toUpperCase() : 'PILIH OLAHRAGA';
     $('s2name').textContent = sp.name; $('s2lbl').textContent = '2 ' + sp.step;
     const items = two ? sp.themes.map((t) => ({ k: t.k, name: t.name.toUpperCase(), sub: sp.game, img: t.img, on: hub.th[sp.k] === t.k }))
@@ -113,8 +113,15 @@
   }
   function applyBg() {
     const sp = sport();
-    if (sp.k === 'tenis') { const t = sp.themes.find((x) => x.k === hub.th.tenis) || sp.themes[0]; $('tbg').style.backgroundImage = `url(${t.bg})`; $('tbg').classList.remove('off'); }
-    else { $('tbg').classList.add('off'); const t = hub.th.bowling; if (B.theme !== t) { B.setTheme(t); demo.reset(); } }
+    if (sp.k === 'tenis') { const t = sp.themes.find((x) => x.k === hub.th.tenis) || sp.themes[0]; $('tbg').style.backgroundImage = `url(${t.bg})`; $('tbg').classList.remove('off'); tennisBg(t.k); }
+    else { $('tbg').classList.add('off'); tennisBg(null); const t = hub.th.bowling; if (B.theme !== t) { B.setTheme(t); demo.reset(); } }
+  }
+  /* moving tennis background: the real Smash Segar demo match in a frame (no room, no sound); the photo shows while it loads */
+  function tennisBg(th) {
+    const f = $('tfr');
+    if (!th) { if (f.src) { f.removeAttribute('src'); f.classList.add('hide'); f.classList.remove('on'); } return; }
+    if (!f.getAttribute('src')) { f.onload = () => setTimeout(() => f.classList.add('on'), 900); f.classList.remove('hide'); f.src = TENNIS_URL + '?bg=1&th=' + th; return; }
+    try { f.contentWindow.postMessage({ ssTheme: th }, location.origin); } catch (e) {}
   }
   function hubMove(d) {
     if (hub.step === 1) { let i = hub.sel; do { i = (i + d + SPORTS.length) % SPORTS.length; } while (SPORTS[i].soon); hub.sel = i; store.set('sportSel', SPORTS[i].k); }
@@ -172,7 +179,7 @@
     }
     game = { players: ps.map((p) => Object.assign(p, { rolls: [], skill: null, armed: false, streak: 0, fruit: FRUIT_OF[p.key] })), cur: 0, state: 'intro', t: 0, standing: [], pins: null, ball: null, posX: 0, aimA: 0, timer: THROW_T, random: S.rng(Date.now() % 100000), charge: -1, online: !!onl, tn: 0 };
     mode = 'game'; B.setTheme(hub.th.bowling); B.setViewShift(0);
-    $('menu').classList.add('hide'); onlState('off'); $('tbg').classList.add('off'); $('hud').classList.remove('hide'); $('menuBtn').classList.remove('hide');
+    $('menu').classList.add('hide'); onlState('off'); $('tbg').classList.add('off'); tennisBg(null); $('hud').classList.remove('hide'); $('menuBtn').classList.remove('hide');
     showIntro();
   }
   function showIntro() {
@@ -519,7 +526,7 @@
     if (!game || !game.guest) {
       game = { guest: true, online: true, players: [], cur: 0, state: 'wait', t: 0, standing: [], pins: S.newRack([]), ball: null, posX: 0, aimA: 0, timer: THROW_T, charge: -1, tn: -1, snap: null };
       mode = 'game'; B.setTheme(g.th); B.setViewShift(0); B.clearFx();
-      $('menu').classList.add('hide'); onlState('off'); $('tbg').classList.add('off'); $('hud').classList.remove('hide'); $('menuBtn').classList.remove('hide');
+      $('menu').classList.add('hide'); onlState('off'); $('tbg').classList.add('off'); tennisBg(null); $('hud').classList.remove('hide'); $('menuBtn').classList.remove('hide');
     }
     const prevTn = game.tn, prevState = game.state;
     game.players = g.players.map((p, i) => Object.assign({}, p, { slot: i === 1 ? 1 : 0, net: i === 0, cpu: false }));
@@ -558,7 +565,7 @@
   }
 
   let lastT = performance.now();
-  function loop(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; update(dt); B.frame(now); requestAnimationFrame(loop); }
+  function loop(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; update(dt); if (!(mode === 'hub' && sport().k === 'tenis' && $('tfr').classList.contains('on'))) B.frame(now); requestAnimationFrame(loop); }
 
   // boot
   connect(); showHub(); requestAnimationFrame(loop);

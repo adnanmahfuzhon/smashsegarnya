@@ -166,6 +166,7 @@ body.phone #skillBtn{width:64px;height:64px;right:max(110px,calc(env(safe-area-i
 #knob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9fdcff,#0a7cff 60%);border:2px solid var(--ink)}
 #swingBtn{position:absolute;right:max(24px,env(safe-area-inset-right,0px));bottom:max(36px,env(safe-area-inset-bottom,0px));width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd08a,#ff5a1f 65%);border:3px solid var(--ink);color:#fff;font-size:22px;pointer-events:auto;box-shadow:0 4px 0 var(--ink)}
 .hide{display:none!important}
+body.bgonly #menu,body.bgonly #tr,body.bgonly #net,body.bgonly #hold,body.bgonly #touch{display:none!important}
 body.sportin #menu .mside>:not(.logo):not(.mwave):not(.pchips):not(#onl):not(#sportGo),body.sportin #menu .mqr{display:none!important}
 #sportGo{display:grid;gap:10px}#sportMsg{margin:0;color:#fff;font-weight:700;font-size:15px;background:rgba(10,30,60,.6);border-radius:12px;padding:8px 12px}
 .lob{width:min(860px,100%);gap:12px}
@@ -1040,7 +1041,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000
 let ws=null,code=null,netOK=false,autoT=0,overT=0;
 try{code=sessionStorage.getItem('ssCode')}catch(e){}
 /* opened from the Sport Segar home (?sport=cpu|2p|match|host|join&p=phones&c=code): skip this menu, return to the home after */
-const SPQ=new URLSearchParams(location.search),SPORT=SPQ.get('sport'),HUB_URL=window.SS_P2P?'index.html':'/';let SPW=null;
+const SPQ=new URLSearchParams(location.search),BGM=SPQ.has('bg'),SPORT=BGM?null:SPQ.get('sport'),HUB_URL=window.SS_P2P?'index.html':'/';let SPW=null;
 function toHub(){if(NET)netClose();SPW=null;location.href=HUB_URL}
 function sportBoot(){document.body.classList.add('sportin');
   if(['match','host','join'].includes(SPORT)){onlMsg('');onlState('pick');if(SPORT==='match')onlineMatch();else if(SPORT==='host')onlineHost();else{$('onlCode').value=(SPQ.get('c')||'').toUpperCase();onlineJoin()}return}
@@ -1426,7 +1427,10 @@ function grant(p,b){b.active=false;b.g.visible=b.ring.visible=b.label.visible=fa
   bubble(p,d.name+'!','',1600,'#fff',type);hud()}
 function animBonus(T,dt){bonuses.forEach(b=>{if(!b.active)return;b.g.position.y=0.55+Math.sin(T*2.5)*0.1;b.g.rotation.y+=dt*1.6;b.halo.material.opacity=0.55+Math.sin(T*6)*0.25;b.ring.scale.setScalar(1+Math.sin(T*5)*0.08)})}
 
-function boot(){setMusic(musOn);document.getElementById('musBtn').onclick=e=>{e.stopPropagation();initAudio();setMusic(!musOn)};addEventListener('keydown',initAudio);makeTextures();buildBonus();buildBoards();grab(ENV.stadium,buildStands);buildDecor();buildThemes();startMode('demo');connect();if(SPORT)sportBoot();requestAnimationFrame(frame)}
+function boot(){setMusic(musOn);document.getElementById('musBtn').onclick=e=>{e.stopPropagation();initAudio();setMusic(!musOn)};addEventListener('keydown',initAudio);makeTextures();buildBonus();buildBoards();grab(ENV.stadium,buildStands);buildDecor();buildThemes();startMode('demo');
+  /* ?bg=1: only the demo match, used as the moving tennis background of the Sport Segar home (no room, no menu, no sound) */
+  if(BGM){document.body.classList.add('bgonly');if(SPQ.get('th'))setTheme(SPQ.get('th'));addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&typeof e.data.ssTheme==='string')setTheme(e.data.ssTheme)})}
+  else{connect();if(SPORT)sportBoot()}requestAnimationFrame(frame)}
 const fontReady=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('italic 800 60px Rubik'),document.fonts.load('700 20px Fredoka')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
 fontReady.then(boot,boot);
 }

@@ -33,6 +33,7 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #tbg{position:fixed;inset:0;background:#0e2448 center/cover no-repeat;transition:opacity .35s}
 #tbg.off{opacity:0;pointer-events:none}
+#tfr{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .5s;background:transparent}#tfr.on{opacity:1}
 .logo{color:#fff;text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),-3px -3px 0 var(--ink);margin:0}
 .logo em{color:#ffe14d;font-style:inherit}
 .btn{background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 3px 0 rgba(18,35,58,.25);min-height:34px}
@@ -87,6 +88,8 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 #how h2{margin:0;font-size:30px}#how p{margin:0;font-size:14px}
 #how .x{justify-self:start;background:var(--ink);color:#fff;border-radius:999px;padding:6px 16px;font-weight:700}
 @media(max-width:820px){#menu::before{background:linear-gradient(rgba(8,26,52,.82),rgba(8,26,52,.55))}.ctag{display:none}}
+/* step 2 on screens up to 900px tall: compact so DUA PEMAIN and ONLINE stay above the QR card */
+@media(max-height:900px){#mside.two .sc .im{aspect-ratio:16/9}#mside.two #clbl,#mside.two .steps{display:none}#mside.two #mgrid2 .mt span{display:none}}
 @media(max-height:620px){.mwave,.lbl{display:none}.mside .logo{font-size:44px}.mside{max-height:calc(100vh - 20px)}.mqr{display:none}}
 
 /* ---------- in-game HUD ---------- */
@@ -182,7 +185,7 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tbg" class="off"></div>
+<div id="tbg" class="off"></div><iframe id="tfr" class="hide" title="Demo tenis" tabindex="-1" aria-hidden="true"></iframe>
 <div id="tr"><button class="btn" id="musBtn" type="button">🔊 Musik</button><button class="btn" id="fsTop" type="button">⛶ Layar penuh (F)</button><button class="btn hide" id="menuBtn" type="button">Menu (Esc)</button></div>
 
 <div id="menu">
