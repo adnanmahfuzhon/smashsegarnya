@@ -218,13 +218,43 @@
     const pts = S.path({ x: game.posX, a: game.aimA, v: 8, s: 0, guide, tx: 0.06 }, 5);
     return guide ? pts : pts.filter((q) => q[1] > -4.6);
   }
-  function doThrow(power, ang, curve) {
+  /* every throw runs the same fixed-step simulation from a seed, so the online guest can run it
+     on its own device (smooth at any frame rate) and only take small corrections from the host */
+  const SD = 1 / 360;
+  function throwParams(p, power, ang, curve) {
+    return { x: game.posX, a: clamp(game.aimA + ang, -0.09, 0.09), v: 4.6 + power * 5, s: curve, jumbo: !!(p.armed && p.skill === 'jumbo'), guide: !!(p.armed && p.skill === 'guide'), tx: 0.06 };
+  }
+  function startRoll(th, seed) {
+    game.ball = S.newBall(th); game.seed = seed; game.rs = (seed >>> 0) % 2147483647 || 1;
+    game.random = () => (game.rs = (game.rs * 16807) % 2147483647) / 2147483647;
+    game.tick = 0; game.acc = 0; game.waved = false; game.fixQ = [];
+  }
+  // one fixed step of the current throw (fx: play the wave effects, host only)
+  function rollTick(fx) {
+    const b = game.ball, ev = S.step(b, game.pins, SD, game.random); game.tick++;
+    // Ombak Segar: a wave knocks one or two standing pins once the ball reaches the deck
+    if (game.usedSkill === 'wave' && !game.waved && b.z < S.HEAD_Z + 0.4) {
+      game.waved = true; const st = game.pins.filter((q) => !q.down);
+      for (let i = 0; i < Math.min(2, st.length); i++) { const q = st[Math.floor(game.random() * st.length)]; q.down = true; q.vx = game.random() * 2 - 1; q.vz = -1.5; q.vy = 1.2; if (fx) burst(q.x, 0.1, q.z, 20, 0x5fd0ff, 2); }
+      if (fx) sfx.crash(4);
+    }
+    return ev;
+  }
+  function doThrow(power, ang, curve, seed) {
     if (!game || game.state !== 'aim') return;
-    if (game.guest) { if (game.cur === 1) { NETB.send({ t: 'throw', p: power, a: ang, c: curve, x: game.posX, aa: game.aimA }); game.state = 'sent'; B.showAim(null, false); $('pow').classList.add('hide'); } return; }
-    const p = curP(); const jumbo = p.armed && p.skill === 'jumbo', guide = p.armed && p.skill === 'guide';
+    power = clamp(+power || 0, 0, 1.15); ang = clamp(+ang || 0, -0.06, 0.06); curve = clamp(+curve || 0, -1, 1);
+    seed = (seed >>> 0) || (1 + Math.floor(Math.random() * 2147483000));
+    if (game.guest) {
+      if (game.cur !== 1) return; const p = curP();
+      NETB.send({ t: 'throw', p: power, a: ang, c: curve, x: game.posX, aa: game.aimA, sd: seed });
+      game.usedSkill = p.armed ? p.skill : null; startRoll(throwParams(p, power, ang, curve), seed); game.lb = true;
+      game.state = 'roll'; B.showAim(null, false); $('pow').classList.add('hide'); return;
+    }
+    const p = curP(), th = throwParams(p, power, ang, curve);
     game.usedSkill = p.armed ? p.skill : null; if (p.armed) { p.skill = null; p.armed = false; }
-    game.ball = S.newBall({ x: game.posX, a: clamp(game.aimA + ang, -0.09, 0.09), v: 4.6 + clamp(power, 0, 1.15) * 5, s: clamp(curve, -1, 1), jumbo, guide, tx: 0.06 });
-    game.state = 'roll'; game.after = 0; game.knock = 0; game.waved = false; B.showAim(null, false); $('pow').classList.add('hide');
+    startRoll(th, seed);
+    game.state = 'roll'; game.after = 0; game.knock = 0; B.showAim(null, false); $('pow').classList.add('hide');
+    if (game.online && netRole === 0) NETB.send({ e: 'thr', th, sd: seed, sk: game.usedSkill || null });
     sfx.roll(); renderCard(); updateHint(); pushViews();
   }
   function endThrow() {
@@ -443,26 +473,25 @@
     if (!game) return;
     if (game.guest) { guestUpdate(dt); return; }
     const p = curP();
-    if (game.online && netRole === 0) { snT += dt; if (snT >= 0.05) { snT = 0; sendSnap(); } }
+    if (game.online && netRole === 0) { snT += dt; if (snT >= (game.state === 'roll' ? 0.1 : 0.05)) { snT = 0; sendSnap(); } }
     if (game.state === 'intro') { game.t -= dt; if (game.t <= 0) { $('ov').classList.add('hide'); beginThrow(true); } return; }
     if (game.state === 'aim') {
       if (mine(p)) localAim(dt);
+      else if (p.net && game.netX != null) { const k = Math.min(1, dt * 14); game.posX += (game.netX - game.posX) * k; game.aimA += (game.netA - game.aimA) * k; }
       game.timer -= dt; drawAim(p);
       if (p.cpu) { game.cpuT -= dt; if (game.cpuT <= 0) cpuThrow(); }
       else if (game.timer <= 0) doThrow(0.55, 0, 0);
       return;
     }
     if (game.state === 'roll') {
-      const b = game.ball, n = 6;
-      for (let i = 0; i < n; i++) {
-        const ev = S.step(b, game.pins, dt / n, game.random);
+      const b = game.ball; game.acc += dt;
+      for (let n = 0; game.acc >= SD && n < 40; n++) {
+        game.acc -= SD; const ev = rollTick(true);
         for (const e of ev) {
           if (e.k === 'hit' || e.k === 'pin') { const q = game.pins.find((x) => x.n === e.n); game.knock++; if (q) { burst(q.x, 0.25, q.z, e.k === 'hit' ? 14 : 6, e.n === 5 ? 0xff7aa8 : 0x9fe4ff, 1.6); if (e.k === 'hit') burst(q.x, 0.2, q.z, 8, B.FRUITS[p.fruit] ? parseInt(B.FRUITS[p.fruit].c.slice(1), 16) : 0xffa53a, 1.2); } if (game.knock === 1 || game.knock % 3 === 0) sfx.crash(game.knock); }
         }
       }
       drawRoll(b, p);
-      // Ombak Segar: a wave knocks one or two standing pins once the ball reaches the deck
-      if (game.usedSkill === 'wave' && !game.waved && b.z < S.HEAD_Z + 0.4) { game.waved = true; const st = game.pins.filter((q) => !q.down); for (let i = 0; i < Math.min(2, st.length); i++) { const q = st[Math.floor(Math.random() * st.length)]; q.down = true; q.vx = rnd(-1, 1); q.vz = -1.5; q.vy = 1.2; burst(q.x, 0.1, q.z, 20, 0x5fd0ff, 2); } sfx.crash(4); }
       B.syncPins();
       if (b.done || b.z < S.HEAD_Z - 0.5) game.after += dt;
       if ((game.after > 1.0 && !S.moving(game.pins)) || game.after > 3.5) { game.state = 'count'; setTimeout(endThrow, 250); }
@@ -526,7 +555,7 @@
   function gState() { return { th: B.theme, cur: game.cur, state: game.state, standing: game.standing, tn: game.tn, usedSkill: game.usedSkill || null, players: game.players.map((p) => ({ key: p.key, name: p.name, rolls: p.rolls, skill: p.skill, armed: p.armed, streak: p.streak, fruit: p.fruit })) }; }
   function sendSnap() {
     if (game.state === 'aim') { NETB.send({ e: 's', k: 'a', x: r3(game.posX), aa: r3(game.aimA), tm: r3(game.timer) }); return; }
-    if (game.ball && game.pins) { const b = game.ball; NETB.send({ e: 's', k: 'r', b: [r3(b.x), r3(b.z), r3(b.r), r3(b.roll), b.gutter ? 1 : 0, b.done ? 1 : 0], p: game.pins.map((q) => [r3(q.x), r3(q.z), r3(q.h), q.down ? 1 : 0, q.gone ? 1 : 0, r3(q.t), r3(q.fx), r3(q.fz), r3(q.spin)]) }); }
+    if (game.state === 'roll' && game.ball && game.pins) { const b = game.ball; NETB.send({ e: 's', k: 'r', n: game.tick, sd: game.seed, rs: game.rs, w: game.waved ? 1 : 0, b: [b.x, b.z, b.vx, b.vz, b.roll, b.gutter, b.done ? 1 : 0], p: game.pins.map((q) => [q.x, q.z, q.vx, q.vz, q.h, q.vy, q.t, q.spin, q.down ? 1 : 0, q.gone ? 1 : 0]) }); }
   }
   function onNetHost(m) {
     if (m.t === 'hi') { oppName = String(m.name || '').slice(0, 14); gotHi = true; hostTryStart(); return; }
@@ -534,14 +563,15 @@
     if (!game || !game.online) return;
     if (m.t === 'again') { if (game.state === 'over') startGame(2, true); return; }
     const p = curP(); if (!p.net || game.state !== 'aim') return;
-    if (m.t === 'pos') { game.posX = clamp(+m.x || 0, -0.42, 0.42); game.aimA = clamp(+m.aa || 0, -0.05, 0.05); }
+    if (m.t === 'pos') { game.netX = clamp(+m.x || 0, -0.42, 0.42); game.netA = clamp(+m.aa || 0, -0.05, 0.05); }
     if (m.t === 'skill') useSkill();
-    if (m.t === 'throw') { game.posX = clamp(+m.x || 0, -0.42, 0.42); game.aimA = clamp(+m.aa || 0, -0.05, 0.05); doThrow(clamp(+m.p || 0, 0, 1.15), clamp(+m.a || 0, -0.06, 0.06), clamp(+m.c || 0, -1, 1)); }
+    if (m.t === 'throw') { game.posX = clamp(+m.x || 0, -0.42, 0.42); game.aimA = clamp(+m.aa || 0, -0.05, 0.05); game.netX = null; doThrow(m.p, m.a, m.c, m.sd); }
   }
   function onNetGuest(m) {
     if (m.e === 'g') { applyG(m.g); return; }
     if (!game || !game.guest) return;
-    if (m.e === 's') { m.rt = performance.now(); game.snap = m; if (m.k === 'r') { const q = game.snaps || (game.snaps = []); q.push(m); if (q.length > 12) q.shift(); } else game.snaps = []; return; }
+    if (m.e === 'thr') { guestThrow(m); return; }
+    if (m.e === 's') { if (m.k === 'a') game.snap = m; else if (game.lb && m.sd === game.seed) { game.fixQ.push(m); if (game.fixQ.length > 30) game.fixQ.shift(); } return; }
     if (m.e !== 'fx') return;
     const a = m.a || [];
     if (m.f === 'sfx') { if (sfx0[a[0]]) sfx0[a[0]](...(a[1] || [])); }
@@ -562,11 +592,11 @@
     }
     const prevTn = game.tn, prevState = game.state;
     game.players = g.players.map((p, i) => Object.assign({}, p, { slot: i === 1 ? 1 : 0, net: i === 0, cpu: false }));
-    game.cur = g.cur; game.standing = g.standing; game.usedSkill = g.usedSkill;
-    if (!(prevState === 'sent' && g.state === 'aim' && g.tn === prevTn)) game.state = g.state;
+    game.cur = g.cur; game.standing = g.standing; if (!game.lb) game.usedSkill = g.usedSkill;
+    if (!(prevState === 'roll' && game.lb && g.state === 'aim' && g.tn === prevTn)) game.state = g.state;
     game.tn = g.tn;
     if (g.state === 'aim' && prevTn !== g.tn) {
-      game.pins = S.newRack(g.standing); B.rack(game.pins); B.clearFx(); game.posX = 0; game.aimA = 0; game.charge = -1; game.snap = null; game.snaps = [];
+      game.pins = S.newRack(g.standing); B.rack(game.pins); B.clearFx(); game.posX = 0; game.aimA = 0; game.charge = -1; game.snap = null; game.ball = null; game.lb = false; game.fixQ = [];
       B.setFruit(curP().fruit); $('ov').classList.add('hide'); $('hud').classList.remove('hide');
     }
     renderScore(); renderCard(); updateHint(); pushViews();
@@ -576,22 +606,36 @@
     if (game.state === 'intro') { game.t -= dt; if (game.t <= 0) $('ov').classList.add('hide'); return; }
     if (game.state === 'aim') {
       if (game.cur === 1) { localAim(dt); posT += dt; if (posT > 0.1) { posT = 0; NETB.send({ t: 'pos', x: r3(game.posX), aa: r3(game.aimA) }); } }
-      else if (sn && sn.k === 'a') { game.posX = sn.x; game.aimA = sn.aa; }
+      else if (sn && sn.k === 'a') { const k = Math.min(1, dt * 14); game.posX += (sn.x - game.posX) * k; game.aimA += (sn.aa - game.aimA) * k; }
       if (sn && sn.k === 'a') game.timer = sn.tm; else game.timer = Math.max(0, game.timer - dt);
       drawAim(p); return;
     }
-    if (sn && sn.k === 'r') {
-      // draw ~100 ms behind the host, between the two snapshots around that moment, so the roll is smooth
-      const q = game.snaps || [sn], at = performance.now() - 100;
-      let a = q[0], c = q[q.length - 1], f = 1;
-      for (let i = q.length - 1; i > 0; i--) if (q[i - 1].rt <= at) { a = q[i - 1]; c = q[i]; f = clamp((at - a.rt) / Math.max(1, c.rt - a.rt), 0, 1); break; }
-      if (at < q[0].rt) { a = c = q[0]; f = 1; }
-      const L = (u, v) => u + (v - u) * f;
-      const b = { x: L(a.b[0], c.b[0]), z: L(a.b[1], c.b[1]), r: c.b[2], roll: L(a.b[3], c.b[3]), gutter: c.b[4], done: !!c.b[5] && f > 0.5 };
-      drawRoll(b, p);
-      c.p.forEach((v, i) => { const pin = game.pins[i], u = a.p[i] || v; if (!pin) return; pin.x = L(u[0], v[0]); pin.z = L(u[1], v[1]); pin.h = L(u[2], v[2]); pin.down = !!v[3]; pin.gone = !!v[4]; pin.t = L(u[5], v[5]); pin.fx = v[6]; pin.fz = v[7]; pin.spin = v[8]; });
-      B.syncPins();
+    if (!game.lb || !game.ball) return;
+    // run the throw locally at a fixed step; when the host's state for a moment arrives, take it
+    // (same result if both agree, a small correction if they drifted) and catch up to now
+    const q = game.fixQ; let late = null;
+    while (q.length && q[0].n <= game.tick) late = q.shift();
+    if (late) { const to = game.tick; applyFix(late); while (game.tick < to) rollTick(false); }
+    game.acc += dt;
+    for (let n = 0; game.acc >= SD && n < 60; n++) {
+      game.acc -= SD; rollTick(false);
+      if (q.length && q[0].n === game.tick) applyFix(q.shift());
     }
+    drawRoll(game.ball, p); B.syncPins();
+  }
+  // the host started a throw (its own, or the guest's after it arrived there)
+  function guestThrow(m) {
+    if (!game || !game.guest || !m.th) return;
+    const th = Object.assign({}, m.th, { x: +m.th.x || 0, a: +m.th.a || 0, v: +m.th.v || 5, s: +m.th.s || 0 });
+    if (game.lb && game.seed === (m.sd >>> 0)) { const nb = S.newBall(th), b = game.ball; b.r = nb.r; b.m = nb.m; b.s = nb.s; b.guide = nb.guide; b.tx = nb.tx; }
+    else { game.pins = S.newRack(game.standing); B.rack(game.pins); startRoll(th, m.sd >>> 0); game.lb = true; }
+    game.usedSkill = m.sk || null; game.state = 'roll'; B.showAim(null, false); $('pow').classList.add('hide');
+  }
+  function applyFix(f) {
+    const b = game.ball, v = f.b || [];
+    b.x = +v[0]; b.z = +v[1]; b.vx = +v[2]; b.vz = +v[3]; b.roll = +v[4]; b.gutter = +v[5] || 0; b.done = !!v[6];
+    (f.p || []).forEach((u, i) => { const q = game.pins[i]; if (!q) return; q.x = +u[0]; q.z = +u[1]; q.vx = +u[2]; q.vz = +u[3]; q.h = +u[4]; q.vy = +u[5]; q.t = +u[6]; q.spin = +u[7]; q.down = !!u[8]; q.gone = !!u[9]; });
+    game.rs = f.rs >>> 0 || 1; game.waved = !!f.w; game.tick = f.n;
   }
   function cpuThrow() {
     const st = game.standing, full = st.length === 10;
