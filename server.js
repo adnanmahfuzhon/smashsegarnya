@@ -97,7 +97,7 @@ wss.on('connection', (ws) => {
         if ((want === 1 || want === 2) && !room.players[want]) slot = want;
         else if (!room.players[1]) slot = 1; else if (!room.players[2]) slot = 2;
       }
-      if (!slot) return send(ws, { t: 'error', reason: 'full', text: 'Dua pemain sudah bermain. Tunggu giliran berikutnya ya!' });
+      if (!slot) return send(ws, { t: 'error', reason: 'full', text: 'Layar ini sudah penuh: 2 HP sudah jadi kontroler. Tunggu giliran, atau buka game di layar lain untuk main baru.' });
       const prev = room.players[slot];
       if (prev && prev.ws && prev.ws !== ws) try { prev.ws.close(); } catch {}
       const name = String(m.name || prev?.name || ('Pemain ' + slot)).slice(0, 14);

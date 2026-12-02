@@ -333,9 +333,9 @@ body.phone.isfs #fsTop{display:none}
     <p id="lobbymsg">Pemain 1 bisa lawan komputer, atau tunggu Pemain 2 untuk duel.</p>
   </div>
   <div class="mqr">
-    <div class="qb" style="background:var(--p1)"><img id="qr1" alt="QR Pemain 1">P1</div>
-    <div class="qb" style="background:var(--p2)"><img id="qr2" alt="QR Pemain 2">P2</div>
-    <div class="qtxt"><b class="qh">📱 Jadikan HP-mu raket</b><span class="qsub">Scan untuk pakai HP sebagai kontroler di layar ini.</span><span class="qalt">Kamera susah? Buka <b id="joinhost">…</b> lalu ketik kode <b class="rb" id="code">····</b></span></div>
+    <div class="qb" style="background:linear-gradient(90deg,var(--p1) 50%,var(--p2) 50%)"><img id="qr1" alt="QR kontroler HP">P1 / P2</div>
+    
+    <div class="qtxt"><b class="qh">📱 Jadikan HP-mu raket</b><span class="qsub">Scan untuk pakai HP sebagai kontroler di layar ini. HP pertama jadi P1, HP kedua jadi P2.</span><span class="qalt">Kamera susah? Buka <b id="joinhost">…</b> lalu ketik kode <b class="rb" id="code">····</b></span></div>
   </div>
   <div id="how" class="hide">
     <h2 class="rb">Cara main</h2>
@@ -1012,10 +1012,10 @@ function connect(){ws=new (window.SSWebSocket||WebSocket)((location.protocol==='
     if(m.t==='cpu'&&m.slot===1&&mode==='demo'){initAudio();startMode('cpu')}
     if(m.t==='swing'){const p=slotP(m.slot);if(p&&mode!=='demo'&&p.ctrl!=='cpu'&&(state!=='over'||cine))swing(p,m.s,m.k,m.d)}}}
 const PLAY_BASE=window.SS_P2P?new URL('play.html',location.href).href:location.origin+'/play';
-function joinURL(slot){return PLAY_BASE+'?r='+code+'&p='+slot}
+function joinURL(){return PLAY_BASE+'?r='+code}
 function renderCodes(){$('code').textContent=code;$('joinhost').textContent=PLAY_BASE.replace(/^https?:\/\//,'');
-  if(window.SS_P2P){$('qr1').src=ssQR(joinURL(1),'#0a7cff');$('qr2').src=ssQR(joinURL(2),'#ff5a1f');return}
-  $('qr1').src='/qr.svg?c=0a7cff&text='+encodeURIComponent(joinURL(1));$('qr2').src='/qr.svg?c=ff5a1f&text='+encodeURIComponent(joinURL(2))}
+  if(window.SS_P2P){$('qr1').src=ssQR(joinURL(),'#12233a');return}
+  $('qr1').src='/qr.svg?c=12233a&text='+encodeURIComponent(joinURL())}
 function onPlayers(){for(const s of[1,2]){const p=phones[s];$('q'+s).classList.toggle('on',!!p);
     $('st'+s).innerHTML=!p?'Menunggu pemain…':!p.online?'<span class="bad">'+esc(p.name)+' menyambung ulang…</span>':remote[s].ready?'<span class="ok">✓ '+esc(p.name)+' siap</span>':esc(p.name)+' sedang kalibrasi…'}
   if(mode!=='demo')return sendPhones();

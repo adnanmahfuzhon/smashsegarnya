@@ -76,7 +76,7 @@
           let s = null;
           for (const k of [1, 2]) if (R.players[k] && m.token && R.players[k].token === m.token) s = k;
           if (!s) { const w = Number(m.slot); if ((w === 1 || w === 2) && !R.players[w]) s = w; else if (!R.players[1]) s = 1; else if (!R.players[2]) s = 2; }
-          if (!s) return send({ t: 'error', reason: 'full', text: 'Dua pemain sudah bermain. Tunggu giliran berikutnya ya!' });
+          if (!s) return send({ t: 'error', reason: 'full', text: 'Layar ini sudah penuh: 2 HP sudah jadi kontroler. Tunggu giliran, atau buka game di layar lain untuk main baru.' });
           const prev = R.players[s];
           if (prev && prev.conn && prev.conn !== conn) try { prev.conn.close(); } catch (e) {}
           const name = String(m.name || (prev && prev.name) || ('Pemain ' + s)).slice(0, 14), tk = (prev && prev.token) || token();

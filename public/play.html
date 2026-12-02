@@ -233,7 +233,7 @@ function connect() {
       const again = joined; joined = true; slot = m.slot; setColor(slot);
       store.set('ssTok_' + code, m.token); store.set('ssSlot_' + code, m.slot);
       $('recon').hidden = true; $('done').hidden = true;
-      for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = m.name;
+      { const lab = /^pemain \d$/i.test(m.name || '') ? 'PEMAIN ' + slot : 'P' + slot + ' · ' + m.name; for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = lab; }
       if (ready) { sendWS({ t: 'ready', sensor: sensorOn, mode }); show('ctrl'); }
       else if (!again) show('sensor');
       wake();

@@ -52,7 +52,7 @@ Dua orang di tempat berbeda bisa bertanding lewat internet.
 
 Cara main di tiap tempat bebas:
 
-- **Laptop/TV + HP sebagai raket:** buka game di laptop atau TV, lalu pindai QR P1 di pojok kiri bawah dengan HP (mode Kontroler atau Sensor), atau pakai keyboard.
+- **Laptop/TV + HP sebagai raket:** buka game di laptop atau TV, lalu pindai QR di pojok kiri bawah dengan HP (mode Kontroler atau Sensor), atau pakai keyboard.
 - **HP saja:** buka alamat game langsung di browser HP. Layar HP menampilkan pertandingan, dengan analog di kiri dan tombol AYUN di kanan.
 
 | Buat room di laptop | Main online dari HP saja |
@@ -70,7 +70,7 @@ Pertandingan dihitung di perangkat pembuat room. Posisi bola, pemain, skor, boto
 
 ## Kontroler
 
-- **HP (utama):** pindai QR di layar, lalu pilih cara main:
+- **HP (utama):** pindai satu QR di layar (atau buka alamat /play dan ketik kodenya). HP pertama yang masuk otomatis jadi **P1 biru**, HP kedua jadi **P2 oranye**, dan label PEMAIN 1/2 tampil di HP. Satu layar menampung maksimal dua HP. HP ketiga mendapat pesan bahwa layar sudah penuh, jadi untuk pertandingan lain buka game di layar lain. Setelah itu pilih cara main:
   - **Kontroler:** separuh kiri layar untuk lari (analog mengambang: titik pertama jari menyentuh jadi pusat analog), separuh kanan untuk memukul (AYUN). Ketuk layar untuk melewati intro dan replay. Di layar juara ada tombol Main lagi dan Ke menu.
   - **Tombol SKILL di HP:** ada di samping AYUN dan menyala dengan warna skill saat botol bonusmu tersedia. Ketuk untuk langsung mengambil skill itu tanpa jalan ke botolnya. Botol bonus diambil dengan jalan ke botolnya.
   - **Dash di HP:** dorong analog cepat ke ujung, atau ketuk analog dua kali lalu tahan ke arah tujuan.
