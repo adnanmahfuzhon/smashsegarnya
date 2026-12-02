@@ -65,6 +65,18 @@
   function fullscreen() { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => {})).call(d.documentElement); else (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
   $('fsTop').onclick = fullscreen; $('fsBtn').onclick = fullscreen;
 
+  /* a phone used as the screen (same rule as Smash Segar): compact layout, first touch = full screen locked to landscape */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function setPhone() { document.body.classList.toggle('phone', matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) <= 600); }
+  function lockLand() { try { const o = screen.orientation; if (o && o.lock && fsEl()) o.lock('landscape').catch(() => {}); } catch (e) {} }
+  function phoneFull(e) {
+    if (e && e.target && e.target.id === 'fsTop') return; if (!document.body.classList.contains('phone') || fsEl()) return;
+    try { const d = document.documentElement, r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); if (r && r.then) r.then(lockLand).catch(() => {}); else lockLand(); } catch (x) {}
+  }
+  setPhone(); addEventListener('resize', setPhone); addEventListener('pointerdown', phoneFull);
+  document.addEventListener('fullscreenchange', lockLand);
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone) $('rotIos').classList.remove('hide');
+
   /* ---------- network (same room server as Smash Segar) ---------- */
   let ws = null, roomCode = null, wsRetry = 0;
   const players = { 1: null, 2: null };
@@ -308,6 +320,22 @@
     d.style.setProperty('--dx', (Math.random() - 0.5) * 120 + 'px'); d.style.right = 130 + Math.random() * 60 + 'px';
     d.innerHTML = icons[e % 4] + `<small>${esc(name != null ? name : players[slot] ? players[slot].name : 'P' + slot)}</small>`; $('emos').appendChild(d); setTimeout(() => d.remove(), 2700);
   }
+  function emoWho() {
+    if (!game) return null;
+    if (game.online) return game.players[game.guest ? 1 : 0];
+    const c = curP(), other = game.players.find((p) => p !== c && !p.cpu);
+    return game.state === 'aim' && mine(c) ? other || null : other || (mine(c) ? c : null);
+  }
+  function emoUI() {
+    const w = emoWho(), show = mode === 'game' && game && game.state !== 'over' && !!w && !(game.state === 'aim' && w === curP());
+    $('emoWrap').classList.toggle('hide', !show); if (!show) { $('emoFan').classList.add('hide'); $('emoBtn').classList.remove('on'); }
+  }
+  $('emoBtn').onclick = () => { const f = $('emoFan'); f.classList.toggle('hide'); $('emoBtn').classList.toggle('on', !f.classList.contains('hide')); };
+  $('emoFan').querySelectorAll('[data-se]').forEach((b) => b.onclick = () => {
+    const p = emoWho(); if (!p) return; const e = +b.dataset.se;
+    emote(p.key === 2 ? 2 : 1, e, p.name); if (game.online) NETB.send({ e: 'fx', f: 'emo', a: [p.key === 2 ? 2 : 1, e, p.name] });
+    $('emoFan').classList.add('hide'); $('emoBtn').classList.remove('on');
+  });
   function useSkill() { if (!game || game.state !== 'aim') return; const p = curP(); if (!p.skill) return;
     if (game.guest) { if (game.cur === 1) NETB.send({ t: 'skill' }); return; } p.armed = !p.armed; if (p.armed) sfx.skill(); B.placeBall(game.posX, 0, 0, vr(p), 0); renderCard(); pushViews(); }
   $('skBtn').onclick = useSkill;
@@ -316,6 +344,7 @@
 
   /* ---------- phones ---------- */
   function pushViews() {
+    emoUI();
     for (const s of [1, 2]) { if (!online(s)) continue; toPhone(s, viewFor(s)); }
     if (game && game.online && netRole === 0) NETB.send({ e: 'g', g: gState() });
   }

@@ -188,11 +188,63 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 .res .row button.go{background:linear-gradient(#ffe14d,#ffc21f)}
 .res .sb.bd{position:static;max-width:100%;overflow:auto}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+/* on-screen emotes for the waiting player */
+#emoWrap{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(96px,calc(env(safe-area-inset-bottom,0px) + 90px));display:flex;flex-direction:row-reverse;align-items:center;gap:8px;pointer-events:auto;z-index:5}
+#emoBtn{width:54px;height:54px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-size:28px;line-height:1;box-shadow:0 4px 0 var(--ink);padding:0}
+#emoBtn.on{background:#ffe14d}
+#emoFan{display:flex;gap:6px}#emoFan.hide{display:none}
+#emoFan button{width:50px;height:50px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:grid;place-items:center;font-size:24px;box-shadow:0 3px 0 rgba(18,35,58,.35);animation:pop2 .18s ease-out}
+@keyframes pop2{from{transform:scale(.3);opacity:0}}
+
+/* rotate overlay: a phone used as the screen must be landscape */
+#rot{display:none;position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#0a6fd6,#063a8c);color:#fff;place-items:center;text-align:center;padding:24px;font-weight:700}
+#rot .rph{width:46px;height:80px;border:5px solid #fff;border-radius:10px;margin:0 auto 22px;animation:rotph 1.8s ease-in-out infinite;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+@keyframes rotph{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#rot b{display:block;font-size:22px;margin-bottom:8px}#rot small{display:block;opacity:.85;font-size:13px;max-width:280px;margin:10px auto 0;line-height:1.4;font-weight:600}
+@media (orientation:portrait){body.phone #rot{display:grid}}
+
+/* ===== phone used as the screen (body.phone): compact menu and HUD; laptop/TV untouched ===== */
+body.phone .mqr,body.phone .pchips,body.phone .mwave,body.phone .lbl,body.phone .ctag,body.phone .steps,body.phone #fsBtn,body.phone .mt span,body.phone .mbig span,body.phone .hint{display:none!important}
+body.phone .mside{top:max(8px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));width:min(430px,calc(100vw - 24px));max-height:calc(100vh - 16px);gap:6px}
+body.phone .mside .logo{font-size:34px}
+body.phone .cards{gap:7px}body.phone .sc .im{aspect-ratio:16/9}body.phone .sc b{font-size:12px;padding:14px 7px 5px}body.phone .sc b small{font-size:9px}body.phone .sc{border-radius:10px;border-width:2px}
+body.phone .mbig{padding:6px 18px 6px 14px}body.phone .mbig b{font-size:24px}
+body.phone .mt{padding:6px 12px}body.phone .mt b{font-size:14px}
+body.phone .back b{font-size:17px}body.phone .back button{font-size:12px;padding:3px 10px}
+body.phone #tr{top:max(6px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));gap:6px}
+body.phone #tr .btn{font-size:11px;padding:3px 9px;min-height:26px}body.phone #fsTop{display:none}
+body.phone #how{top:8px;bottom:8px;transform:none;padding:12px 14px;gap:6px}body.phone #how h2{font-size:20px}body.phone #how p{font-size:12px}
+body.phone .onl{padding:8px;gap:6px}body.phone .onlhead b{font-size:17px}body.phone .onlpick{grid-template-columns:1fr 1fr}body.phone .onljoinbox{grid-column:1/-1;padding:7px 12px}body.phone .onljoinbox>span{display:none}body.phone .onljoin input{font-size:18px;padding:3px}
+body.phone .sb{transform:scale(.62);transform-origin:top left;left:max(8px,env(safe-area-inset-left,0px));top:max(6px,env(safe-area-inset-top,0px))}
+body.phone .tmr{top:max(40px,calc(env(safe-area-inset-top,0px) + 36px));right:max(8px,env(safe-area-inset-right,0px));bottom:auto;gap:4px}
+body.phone .tmr .ring{width:54px;height:54px;border-width:2px}body.phone .tmr .ring b{font-size:20px}body.phone .tmr .lb{font-size:10px;padding:0 8px;border-width:2px}
+body.phone .pmap{display:grid;padding:3px 5px 5px;border-width:2px;border-radius:10px}body.phone .pmap small{font-size:8px}body.phone .pmap svg{width:50px;height:40px}
+body.phone .pcard{left:max(8px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));padding:3px 10px 3px 3px;gap:7px;border-radius:14px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+body.phone .pcard .av{width:38px;height:38px;border-radius:10px}body.phone .pcard .av svg{width:28px!important}
+body.phone .pcard .tx b{font-size:14px}body.phone .pcard .tx span{font-size:10px}
+body.phone .pcard .sk{width:46px;height:46px;font-size:9px}
+body.phone .pow{right:max(12px,env(safe-area-inset-right,0px));bottom:70px;width:22px;height:130px}
+body.phone .toast{top:18%;font-size:15px;padding:5px 12px;border-radius:12px}body.phone .toast small{font-size:11px}
+body.phone .call{top:42%}
+body.phone .emo{right:84px;bottom:70px;font-size:34px}
+body.phone #emoWrap{bottom:max(64px,calc(env(safe-area-inset-bottom,0px) + 58px));right:max(8px,env(safe-area-inset-right,0px))}
+body.phone #emoBtn{width:42px;height:42px;font-size:22px}body.phone #emoFan button{width:40px;height:40px;font-size:20px}
+body.phone #ov{padding:8px}
+body.phone .vs svg{width:70px}body.phone .vs .side b{font-size:18px;padding:2px 14px;border-width:3px;box-shadow:0 4px 0 var(--ink)}body.phone .vs .x{font-size:48px;-webkit-text-stroke:5px var(--ink)}
+body.phone .res{gap:6px;transform-origin:center}body.phone .res h2{font-size:30px;-webkit-text-stroke:5px var(--ink);text-shadow:0 4px 0 var(--ink)}
+body.phone .pod{gap:10px}body.phone .pod .st svg{width:46px}body.phone .pod .blk{width:110px}body.phone .pod .blk .top{height:12px;border-width:3px}body.phone .pod .blk .front{font-size:28px;border-width:3px}
+body.phone .pod .st.w .front{height:54px}body.phone .pod .st.l .front{height:34px}body.phone .pod .sc2{font-size:16px;padding:0 10px}body.phone .pod .nm2{font-size:14px;-webkit-text-stroke:3px var(--ink)}
+body.phone .res .sb.bd{transform:scale(.7);transform-origin:top center;margin-bottom:-30px}
+body.phone .res .row button{font-size:15px;padding:6px 16px;border-radius:12px;box-shadow:0 3px 0 var(--ink)}
+body.phone #cut .who{font-size:18px;padding:2px 16px}body.phone #cut svg.m{width:90px}
+body.phone #qrBig .big img{width:min(60vh,70vw);height:min(60vh,70vw)}body.phone #qrBig .qcard{padding:10px 14px;gap:6px}body.phone #qrBig h2{font-size:18px}body.phone #qrBig p{font-size:12px}
+
 @media(max-width:760px){.sb .fr{width:34px;height:34px}.sb .fr.last{width:48px}.sb .fr .tt{font-size:12px}.sb .tot{width:40px;height:34px;line-height:34px;font-size:17px}.sb .nm{font-size:13px;max-width:70px}.tmr{top:auto;bottom:96px}.tmr .ring{width:64px;height:64px}.pmap{display:none}.hint{display:none}.pcard{padding:4px 10px 4px 4px}.pcard .av,.pcard .sk{width:46px;height:46px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="rot"><div><div class="rph"></div><b>Putar HP ke posisi miring</b>Game ini dimainkan landscape<small id="rotIos" class="hide">Di iPhone: ketuk Bagikan lalu "Tambah ke Layar Utama" supaya bisa layar penuh.</small></div></div>
 <div id="tbg" class="off"></div><iframe id="tfr" class="hide" title="Demo tenis" tabindex="-1" aria-hidden="true"></iframe>
 <div id="tr"><button class="btn" id="musBtn" type="button">🔊 Musik</button><button class="btn" id="fsTop" type="button">⛶ Layar penuh (F)</button><button class="btn hide" id="menuBtn" type="button">Menu (Esc)</button></div>
 
@@ -253,6 +305,7 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
   <div class="pow hide" id="pow"><i id="powI"></i></div>
   <div id="toasts"></div>
   <div id="emos"></div>
+  <div id="emoWrap" class="hide"><button id="emoBtn" type="button" aria-label="Kirim emote">😀</button><div id="emoFan" class="hide"><button type="button" data-se="0" aria-label="Suka">❤️</button><button type="button" data-se="1" aria-label="Haha">😆</button><button type="button" data-se="2" aria-label="Panas!">🔥</button><button type="button" data-se="3" aria-label="Segar!">🍊</button></div></div>
 </div>
 <div id="cut" class="hide"></div>
 <div id="ov" class="hide"></div>
