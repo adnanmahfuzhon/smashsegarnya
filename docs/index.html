@@ -194,8 +194,8 @@ body.touch #prompt{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .mqr{position:absolute;left:clamp(16px,3vw,48px);bottom:clamp(12px,3vh,36px);display:flex;align-items:flex-end;gap:10px;background:rgba(255,255,255,.96);border:3px solid var(--ink);border-radius:18px;padding:8px 12px 8px 8px;box-shadow:0 5px 0 var(--ink)}
 .qb{display:grid;justify-items:center;gap:2px;font:italic 800 12px Rubik,sans-serif;color:#fff;border-radius:12px;padding:4px 4px 3px}
 .qb img{width:clamp(78px,11vh,112px);height:clamp(78px,11vh,112px);background:#fff;border-radius:8px;display:block}
-.qtxt{font-size:12px;line-height:1.45;color:var(--ink);max-width:170px;padding-bottom:2px}
-.qtxt b.rb{font-size:22px;letter-spacing:3px;background:var(--ink);color:#fff;border-radius:8px;padding:0 8px;display:inline-block;margin-top:2px}
+.qtxt{font-size:12px;line-height:1.35;color:var(--ink);max-width:250px;padding-bottom:2px;display:grid;gap:3px}.qtxt .qh{font:italic 800 16px Rubik,sans-serif;color:#0a6fd6}.qtxt .qsub{font-weight:600}.qtxt .qalt{font-size:11px;color:#45566c}
+.qtxt b.rb{font-size:17px;letter-spacing:3px;vertical-align:middle;background:var(--ink);color:#fff;border-radius:8px;padding:0 8px;display:inline-block;margin-top:2px}
 .mtop{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:rgba(10,30,60,.82);color:#fff;border-radius:14px;padding:6px 8px 6px 16px;font-size:13px;white-space:nowrap}
 .mtop b{font:italic 800 15px Rubik,sans-serif}.mtop em{font-style:normal;color:#ffe14d;font-weight:800;letter-spacing:2px}
 .mtop button{background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:5px 10px;font-weight:700;font-size:12px}
@@ -335,7 +335,7 @@ body.phone.isfs #fsTop{display:none}
   <div class="mqr">
     <div class="qb" style="background:var(--p1)"><img id="qr1" alt="QR Pemain 1">P1</div>
     <div class="qb" style="background:var(--p2)"><img id="qr2" alt="QR Pemain 2">P2</div>
-    <div class="qtxt"><b>Scan untuk main</b><br>Kamera susah memindai? Buka <b id="joinhost">…</b> lalu ketik kode<br><b class="rb" id="code">····</b></div>
+    <div class="qtxt"><b class="qh">📱 Jadikan HP-mu raket</b><span class="qsub">Scan untuk pakai HP sebagai kontroler di layar ini.</span><span class="qalt">Kamera susah? Buka <b id="joinhost">…</b> lalu ketik kode <b class="rb" id="code">····</b></span></div>
   </div>
   <div id="how" class="hide">
     <h2 class="rb">Cara main</h2>
