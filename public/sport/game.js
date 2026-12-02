@@ -86,7 +86,7 @@
     }
     if (m.t === 'players') {
       for (const s of [1, 2]) { players[s] = m.players[s]; const on = !!(m.players[s] && m.players[s].online); $('q' + s).classList.toggle('on', on); $('st' + s).innerHTML = on ? `<span class="ok">${esc(m.players[s].name)} · siap</span>` : 'Menunggu pemain…'; }
-      pushViews();
+      pushViews(); if (online(1) && online(2)) qrShow(false);
     }
     if (m.t === 'joined') pushViews();
     if (m.t === 'b' && m.d) onPhone(m.slot, m.d);
@@ -142,7 +142,9 @@
     const url = TENNIS_URL + '?sport=' + kind + (ph ? '&p=' + ph : '') + (code ? '&c=' + code : '');
     setTimeout(() => { location.href = url; }, ph ? 300 : 0);
   }
-  function hubBack() { if (!$('onl').classList.contains('hide')) { onlBack(); return; } if ($('how') && !$('how').classList.contains('hide')) { $('how').classList.add('hide'); return; } if (hub.step === 2) { hub.step = 1; renderHub(); } }
+  function qrShow(on) { if (on) { $('qrBigImg').src = $('qr1').src; $('qrBigCode').textContent = $('code').textContent; $('qrBigHost').textContent = $('joinhost').textContent; } $('qrBig').classList.toggle('hide', !on); }
+  $('qrOpen').onclick = () => qrShow(true); $('qrClose').onclick = () => qrShow(false); $('qrBig').onclick = (e) => { if (e.target === $('qrBig')) qrShow(false); };
+  function hubBack() { if (!$('qrBig').classList.contains('hide')) { qrShow(false); return; } if (!$('onl').classList.contains('hide')) { onlBack(); return; } if ($('how') && !$('how').classList.contains('hide')) { $('how').classList.add('hide'); return; } if (hub.step === 2) { hub.step = 1; renderHub(); } }
   $('goMain').onclick = () => hubOk(false); $('go2p').onclick = () => hubOk(true); $('backBtn').onclick = hubBack;
   $('howBtn').onclick = () => $('how').classList.remove('hide'); $('howClose').onclick = () => $('how').classList.add('hide');
 
@@ -385,6 +387,7 @@
     keys[e.code] = true;
     if (e.code === 'KeyF') fullscreen();
     if (mode === 'hub') {
+      if (!$('qrBig').classList.contains('hide')) { if (e.code === 'Escape' || e.code === 'Enter') qrShow(false); return; }
       if (!$('onl').classList.contains('hide')) { if (e.code === 'Escape') onlBack(); return; }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') hubMove(-1);
       if (e.code === 'ArrowRight' || e.code === 'KeyD') hubMove(1);

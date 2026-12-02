@@ -78,6 +78,14 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
 .mbig:focus-visible,.mt:focus-visible,.sc:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .mqr{position:absolute;left:clamp(16px,3vw,48px);bottom:clamp(12px,3vh,30px);display:flex;align-items:flex-end;gap:10px;background:rgba(255,255,255,.96);border:3px solid var(--ink);border-radius:18px;padding:8px 12px 8px 8px;box-shadow:0 5px 0 var(--ink);pointer-events:auto}
 .qb{display:grid;justify-items:center;gap:2px;font:italic 800 12px Rubik,sans-serif;color:#fff;border-radius:12px;padding:4px 4px 3px;background:linear-gradient(90deg,var(--p1) 50%,var(--p2) 50%)}
+.qb{cursor:pointer;border:0;transition:transform .12s}.qb:hover{transform:scale(1.05)}.qb:focus-visible{outline:3px solid var(--p1);outline-offset:2px}.qb .zoom{font-style:normal}
+#qrBig{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(8,24,48,.72)}
+#qrBig .qcard{display:grid;justify-items:center;gap:12px;background:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);padding:22px 26px 20px;max-width:calc(100vw - 32px);text-align:center}
+#qrBig h2{margin:0;font:italic 800 clamp(24px,3vw,36px) Rubik,sans-serif;color:var(--ink)}
+#qrBig .big{padding:8px;border-radius:18px;background:linear-gradient(90deg,var(--p1) 50%,var(--p2) 50%)}
+#qrBig .big img{display:block;width:min(56vh,80vw,520px);height:min(56vh,80vw,520px);background:#fff;border-radius:12px}
+#qrBig p{margin:0;font-weight:700;font-size:clamp(14px,1.4vw,18px)}#qrBig p b.code{font:italic 800 1.5em Rubik,sans-serif;letter-spacing:4px;background:#ffe14d;border-radius:8px;padding:0 8px}
+#qrBig .x{background:var(--ink);color:#fff;border-radius:999px;padding:8px 22px;font-weight:800}
 .qb img{width:clamp(74px,11vh,100px);height:clamp(74px,11vh,100px);background:#fff;border-radius:8px;display:block}
 .qtxt{font-size:12px;line-height:1.35;max-width:250px;display:grid;gap:3px;padding-bottom:2px}.qtxt .qh{font:italic 800 16px Rubik,sans-serif;color:#0a6fd6}.qtxt .qsub{font-weight:600}.qtxt .qalt{font-size:11px;color:#45566c}
 .qtxt b.rb{font-size:17px;letter-spacing:3px;background:var(--ink);color:#fff;border-radius:8px;padding:0 8px;display:inline-block}
@@ -221,10 +229,11 @@ button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
     </div>
   </div>
   <div class="mqr" id="mqr">
-    <div class="qb"><img id="qr1" alt="QR kontroler HP">P1 / P2</div>
+    <button class="qb" type="button" id="qrOpen" title="Perbesar QR" aria-label="Perbesar QR"><img id="qr1" alt="QR kontroler HP">P1 / P2 <span class="zoom">⤢</span></button>
     <div class="qtxt"><b class="qh">📱 Jadikan HP-mu stik</b><span class="qsub">Scan sekali untuk semua olahraga. HP pertama jadi P1, HP kedua jadi P2.</span><span class="qalt">Kamera susah? Buka <b id="joinhost">…</b> lalu ketik kode <b class="rb" id="code">····</b></span></div>
   </div>
-  <div class="ctag" id="ctag"><b class="rb" id="ctagB">STRIKE SEGAR!</b><span id="ctagS">Bowling</span></div>
+  <div id="qrBig" class="hide" role="dialog" aria-modal="true" aria-label="QR kontroler"><div class="qcard"><h2>📱 Scan untuk jadi stik</h2><div class="big"><img id="qrBigImg" alt="QR kontroler HP"></div><p>HP pertama jadi <b style="color:var(--p1)">P1</b>, HP kedua jadi <b style="color:var(--p2)">P2</b>. Kamera susah? Buka <b id="qrBigHost">…</b> lalu ketik kode <b class="code" id="qrBigCode">····</b></p><button class="x" type="button" id="qrClose">Tutup (Esc)</button></div></div>
+<div class="ctag" id="ctag"><b class="rb" id="ctagB">STRIKE SEGAR!</b><span id="ctagS">Bowling</span></div>
   <div id="how" class="hide">
     <h2 class="rb">Cara main bowling</h2>
     <p><b>Layar sentuh atau mouse:</b> seret bola ke kiri atau kanan untuk mengatur posisi. Lalu tekan bola dan usap ke atas ke arah pin, lepas untuk melempar. Makin cepat usapan, makin kencang bolanya. Usapan yang melengkung membuat bola ikut melengkung.</p>
