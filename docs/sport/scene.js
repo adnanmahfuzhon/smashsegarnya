@@ -217,17 +217,25 @@
 
   /* ---------- particles ---------- */
   const partGeo = new THREE.SphereGeometry(1, 8, 6);
-  function burst(x, y, z, n, col, sp) {
-    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(partGeo, basic(col, { transparent: true, opacity: 0.95 })); const r = 0.025 + Math.random() * 0.04; m.scale.setScalar(r); m.position.set(x, y, z); scene.add(m); const a = Math.random() * Math.PI * 2, u = Math.random(); parts.push({ m, vx: Math.cos(a) * sp * u, vy: (0.6 + Math.random()) * sp * 0.8, vz: Math.sin(a) * sp * u - sp * 0.2, life: 0.8 + Math.random() * 0.5 }); }
+  /* particle meshes are reused (no new material per particle), so a roll does not stutter on phones */
+  const pool = { p: [], t: [] };
+  function pmesh(kind, col, op, dw) {
+    const m = pool[kind].pop() || new THREE.Mesh(partGeo, basic(col, { transparent: true, opacity: op, depthWrite: dw }));
+    m.material.color.set(col); m.material.opacity = op; m.rotation.set(0, 0, 0); m.userData.kind = kind; return m;
   }
-  function dropTrail(x, z, col) { const m = new THREE.Mesh(partGeo, basic(col, { transparent: true, opacity: 0.6, depthWrite: false })); m.scale.set(0.06, 0.01, 0.06); m.position.set(x + (Math.random() - 0.5) * 0.04, 0.006, z); scene.add(m); trail.push({ m, life: 1.4 }); }
-  function clearFx() { for (const p of [...parts, ...trail, ...confetti]) scene.remove(p.m); parts = []; trail = []; confetti = []; }
+  function pfree(m) { scene.remove(m); const k = m.userData.kind; if (k && pool[k].length < 200) pool[k].push(m); }
+  function burst(x, y, z, n, col, sp) {
+    for (let i = 0; i < n; i++) { const m = pmesh('p', col, 0.95, true); const r = 0.025 + Math.random() * 0.04; m.scale.setScalar(r); m.position.set(x, y, z); scene.add(m); const a = Math.random() * Math.PI * 2, u = Math.random(); parts.push({ m, vx: Math.cos(a) * sp * u, vy: (0.6 + Math.random()) * sp * 0.8, vz: Math.sin(a) * sp * u - sp * 0.2, life: 0.8 + Math.random() * 0.5 }); }
+  }
+  function dropTrail(x, z, col) { const m = pmesh('t', col, 0.6, false); m.scale.set(0.06, 0.01, 0.06); m.position.set(x + (Math.random() - 0.5) * 0.04, 0.006, z); scene.add(m); trail.push({ m, life: 1.4 }); }
+  function clearFx() { for (const p of [...parts, ...trail]) pfree(p.m); for (const p of confetti) scene.remove(p.m); parts = []; trail = []; confetti = []; }
   function confettiRain() { const cols = [0xffd23f, 0x0a7cff, 0xff5a1f, 0x3fbf3f, 0xff6fa8]; for (let i = 0; i < 120; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.1), basic(cols[i % 5], { side: THREE.DoubleSide })); m.position.set((Math.random() - 0.5) * 3, 2 + Math.random() * 2, S.HEAD_Z + (Math.random() - 0.3) * 3); scene.add(m); confetti.push({ m, vy: -0.8 - Math.random(), r: Math.random() * 6, life: 4 }); } }
 
   /* ---------- public API ---------- */
   function init(canvas) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    PHONE = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) <= 600;
+    PR_MAX = Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2); pr = PR_MAX; renderer.setPixelRatio(pr);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
     scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xd6efff, 45, 140);
     cam = new THREE.PerspectiveCamera(42, 1, 0.05, 400);
@@ -274,14 +282,21 @@
     if (viewShift) cam.setViewOffset(W, H, -W * viewShift, 0, W, H); else cam.clearViewOffset();
     cam.fov = W / H < 1.2 ? 58 : 42; cam.updateProjectionMatrix();
   }
-  let last = performance.now();
+  let last = performance.now(), PHONE = false, PR_MAX = 1, pr = 1, fAcc = 0, fN = 0;
+  /* dynamic resolution: drop the pixel ratio a step when frames are slow, raise it back when there is room */
+  function adapt(raw) {
+    fAcc += raw; fN++; if (fAcc < 1.5) return;
+    const avg = fAcc / fN; fAcc = 0; fN = 0; let n = pr;
+    if (avg > 1 / 40 && pr > 0.75) n = Math.max(0.75, pr - 0.25); else if (avg < 1 / 57 && pr < PR_MAX) n = Math.min(PR_MAX, pr + 0.25);
+    if (n !== pr) { pr = n; renderer.setPixelRatio(pr); resize(); }
+  }
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; if (raw < 0.5) adapt(raw);
     const k = 1 - Math.pow(0.0015, dt);
     camPos.lerp(camPosT, k); camLook.lerp(camLookT, k);
     cam.position.copy(camPos); cam.lookAt(camLook);
-    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; p.vy -= 6 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; if (p.m.position.y < 0.01) { p.m.position.y = 0.01; p.vy *= -0.3; } p.m.material.opacity = Math.max(0, Math.min(1, p.life * 2)); if (p.life <= 0) { scene.remove(p.m); parts.splice(i, 1); } }
-    for (let i = trail.length - 1; i >= 0; i--) { const p = trail[i]; p.life -= dt; p.m.material.opacity = Math.max(0, p.life * 0.45); if (p.life <= 0) { scene.remove(p.m); trail.splice(i, 1); } }
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; p.vy -= 6 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; if (p.m.position.y < 0.01) { p.m.position.y = 0.01; p.vy *= -0.3; } p.m.material.opacity = Math.max(0, Math.min(1, p.life * 2)); if (p.life <= 0) { pfree(p.m); parts.splice(i, 1); } }
+    for (let i = trail.length - 1; i >= 0; i--) { const p = trail[i]; p.life -= dt; p.m.material.opacity = Math.max(0, p.life * 0.45); if (p.life <= 0) { pfree(p.m); trail.splice(i, 1); } }
     for (let i = confetti.length - 1; i >= 0; i--) { const p = confetti[i]; p.life -= dt; p.m.position.y += p.vy * dt; p.m.rotation.x += p.r * dt; p.m.rotation.y += p.r * 0.7 * dt; if (p.life <= 0 || p.m.position.y < 0) { scene.remove(p.m); confetti.splice(i, 1); } }
     renderer.render(scene, cam);
     return dt;

@@ -541,7 +541,7 @@
   function onNetGuest(m) {
     if (m.e === 'g') { applyG(m.g); return; }
     if (!game || !game.guest) return;
-    if (m.e === 's') { game.snap = m; return; }
+    if (m.e === 's') { m.rt = performance.now(); game.snap = m; if (m.k === 'r') { const q = game.snaps || (game.snaps = []); q.push(m); if (q.length > 12) q.shift(); } else game.snaps = []; return; }
     if (m.e !== 'fx') return;
     const a = m.a || [];
     if (m.f === 'sfx') { if (sfx0[a[0]]) sfx0[a[0]](...(a[1] || [])); }
@@ -566,7 +566,7 @@
     if (!(prevState === 'sent' && g.state === 'aim' && g.tn === prevTn)) game.state = g.state;
     game.tn = g.tn;
     if (g.state === 'aim' && prevTn !== g.tn) {
-      game.pins = S.newRack(g.standing); B.rack(game.pins); B.clearFx(); game.posX = 0; game.aimA = 0; game.charge = -1; game.snap = null;
+      game.pins = S.newRack(g.standing); B.rack(game.pins); B.clearFx(); game.posX = 0; game.aimA = 0; game.charge = -1; game.snap = null; game.snaps = [];
       B.setFruit(curP().fruit); $('ov').classList.add('hide'); $('hud').classList.remove('hide');
     }
     renderScore(); renderCard(); updateHint(); pushViews();
@@ -581,9 +581,15 @@
       drawAim(p); return;
     }
     if (sn && sn.k === 'r') {
-      const b = { x: sn.b[0], z: sn.b[1], r: sn.b[2], roll: sn.b[3], gutter: sn.b[4], done: !!sn.b[5] };
+      // draw ~100 ms behind the host, between the two snapshots around that moment, so the roll is smooth
+      const q = game.snaps || [sn], at = performance.now() - 100;
+      let a = q[0], c = q[q.length - 1], f = 1;
+      for (let i = q.length - 1; i > 0; i--) if (q[i - 1].rt <= at) { a = q[i - 1]; c = q[i]; f = clamp((at - a.rt) / Math.max(1, c.rt - a.rt), 0, 1); break; }
+      if (at < q[0].rt) { a = c = q[0]; f = 1; }
+      const L = (u, v) => u + (v - u) * f;
+      const b = { x: L(a.b[0], c.b[0]), z: L(a.b[1], c.b[1]), r: c.b[2], roll: L(a.b[3], c.b[3]), gutter: c.b[4], done: !!c.b[5] && f > 0.5 };
       drawRoll(b, p);
-      sn.p.forEach((a, i) => { const q = game.pins[i]; if (!q) return; q.x = a[0]; q.z = a[1]; q.h = a[2]; q.down = !!a[3]; q.gone = !!a[4]; q.t = a[5]; q.fx = a[6]; q.fz = a[7]; q.spin = a[8]; });
+      c.p.forEach((v, i) => { const pin = game.pins[i], u = a.p[i] || v; if (!pin) return; pin.x = L(u[0], v[0]); pin.z = L(u[1], v[1]); pin.h = L(u[2], v[2]); pin.down = !!v[3]; pin.gone = !!v[4]; pin.t = L(u[5], v[5]); pin.fx = v[6]; pin.fz = v[7]; pin.spin = v[8]; });
       B.syncPins();
     }
   }
