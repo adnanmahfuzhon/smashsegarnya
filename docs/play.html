@@ -323,6 +323,10 @@ $('jform').addEventListener('submit', (e) => {
 });
 $('again').onclick = () => { $('done').hidden = true; wantSlot = 0; $('jbtn').disabled = false; show('join'); };
 if (code && store.get('ssTok_' + code)) wantJoin = true;
+if (wantJoin && /[?&]h=1\b/.test(location.search)) { // from the Sport Segar hub: show the picker now, the link finishes in the background
+  const s0 = Number(store.get('ssSlot_' + code)) || wantSlot; if (s0) { slot = s0; setColor(s0); for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = 'PEMAIN ' + s0; }
+  show('sensor');
+}
 connect();
 setInterval(() => { if (joined) sendWS({ t: 'ping', ts: performance.now() }); }, 2000);
 function showPing(ms) { const p = $('ping'); p.querySelector('span').textContent = Math.round(ms) + ' ms'; p.classList.toggle('slow', ms > 120 && ms <= 250); p.classList.toggle('bad', ms > 250); }
@@ -625,6 +629,7 @@ $('skipCal').onclick = () => { rec = null; let c = null; try { c = JSON.parse(st
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion'); document.body.classList.toggle('pad', mode !== 'motion'); document.body.classList.add('inctrl');
   $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? (dirCal.def ? 'Pakai arah bawaan · ' : '') + 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = ke kiri, bawah→atas = lob, atas→bawah = smash' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin' : 'Tahan lebih lama = pukulan lebih kencang · sentil ke atas = lurus, serong = kiri/kanan, ke bawah = lob';
+  if (!joined) $('recon').hidden = false;
   sendWS({ t: 'ready', sensor: sensorOn, mode }); render({ phase: 'lobby', canCpu: slot === 1, me: '0', op: '0', gm: 0, go: 0, combo: 0 });
 }
 addEventListener('contextmenu', e => e.preventDefault());

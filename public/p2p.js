@@ -117,21 +117,27 @@
       if (this.conn && this.conn.open) this.conn.send(JSON.stringify(m));
     }
     _connect(code) {
+      // While the big screen is switching pages (Sport Segar home <-> tennis) a new attempt starts every
+      // 2.5 s without dropping the earlier ones, and each may take up to 15 s to open (slow mobile data):
+      // the first one that opens wins. Otherwise one attempt with a 20 s limit.
+      const atts = this._atts = [];
+      const won = (conn) => { for (const a of atts) { clearTimeout(a.fail); if (a.conn !== conn) try { a.conn.close(); } catch (e) {} } atts.length = 0; clearTimeout(this._tick); };
       const go = () => {
-        const conn = this.peer.connect(PREFIX + code, { reliable: true });
-        let ok = false;
-        const att = this._att = { conn, ok: false };
-        const fail = att.fail = setTimeout(() => { if (!ok) { try { conn.close(); } catch (e) {} if (Date.now() < HANDOFF) return go(); this._emit({ t: 'error', reason: 'room', text: 'Layar besar tidak ditemukan. Cek kode di layar besar, lalu coba lagi.' }); } }, Date.now() < HANDOFF ? 12000 : 20000);
-        conn.on('open', () => { ok = att.ok = true; clearTimeout(fail); this.conn = conn; if (this.pending) { conn.send(JSON.stringify(this.pending)); this.pending = null; } });
+        if (this._atts !== atts || (this.conn && this.conn.open)) return;
+        const conn = this.peer.connect(PREFIX + code, { reliable: true }), a = { conn };
+        atts.push(a);
+        a.fail = setTimeout(() => { const k = atts.indexOf(a); if (k < 0) return; atts.splice(k, 1); try { conn.close(); } catch (e) {} if (!atts.length && Date.now() >= HANDOFF) this._emit({ t: 'error', reason: 'room', text: 'Layar besar tidak ditemukan. Cek kode di layar besar, lalu coba lagi.' }); }, Date.now() < HANDOFF ? 15000 : 20000);
+        conn.on('open', () => { if (this._atts === atts && this.conn && this.conn.open && this.conn !== conn) { try { conn.close(); } catch (e) {} return; } won(conn); this.conn = conn; if (this.pending) { conn.send(JSON.stringify(this.pending)); this.pending = null; } });
         conn.on('data', (raw) => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; } this._emit(m); });
         conn.on('close', () => { if (this.conn === conn) { this.conn = null; this._drop(); } });
+        if (Date.now() < HANDOFF) { clearTimeout(this._tick); this._tick = setTimeout(go, 2500); }
       };
       this._go = go;
       if (this.peer && this.peer.open) return go();
       this.peer = new Peer(OPTS);
       this.peer.on('open', go);
       this.peer.on('error', (err) => {
-        if (err && err.type === 'peer-unavailable') { if (Date.now() < HANDOFF) { /* the big screen's next page is not up yet: try again shortly */ const a = this._att; if (a && !a.ok && !a.re) { a.re = true; clearTimeout(a.fail); try { a.conn.close(); } catch (e) {} setTimeout(() => { if (this._att === a) this._go(); }, 1500); } return; } this._emit({ t: 'error', reason: 'room', text: 'Kode ruang tidak ditemukan. Cek lagi kode di layar besar.' }); }
+        if (err && err.type === 'peer-unavailable') { if (Date.now() < HANDOFF) { /* the big screen's next page is not up yet: the next attempt follows shortly */ const msg = String(err.message || ''); for (let k = atts.length - 1; k >= 0; k--) if (!atts[k].conn.open && msg.indexOf(atts[k].conn.peer) >= 0) { clearTimeout(atts[k].fail); try { atts[k].conn.close(); } catch (e) {} atts.splice(k, 1); break; } return; } this._emit({ t: 'error', reason: 'room', text: 'Kode ruang tidak ditemukan. Cek lagi kode di layar besar.' }); }
         else if (err && (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error')) this._drop();
       });
     }
