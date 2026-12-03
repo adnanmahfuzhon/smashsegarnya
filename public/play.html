@@ -285,8 +285,6 @@ function connect() {
       $('recon').hidden = true; $('done').hidden = true;
       { const lab = /^pemain \d$/i.test(m.name || '') ? 'PEMAIN ' + slot : 'P' + slot + ' · ' + m.name; for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = lab; }
       if (ready) { sendWS({ t: 'ready', sensor: sensorOn, mode }); show('ctrl'); }
-      // coming from the Sport Segar home: go straight to the controller (unless this phone uses the swing sensor), so the player can move at once
-      else if (!again && /[?&]h=1\b/.test(location.search) && lstore.get('ssPick') !== 'sensor') $('pickPad').onclick();
       else if (!again) show('sensor');
       wake();
     }

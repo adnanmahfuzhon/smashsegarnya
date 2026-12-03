@@ -1048,7 +1048,7 @@ function sportBoot(){document.body.classList.add('sportin');
   if(['match','host','join'].includes(SPORT)){onlMsg('');onlState('pick');if(SPORT==='match')onlineMatch();else if(SPORT==='host')onlineHost();else{$('onlCode').value=(SPQ.get('c')||'').toUpperCase();onlineJoin()}return}
   const m=SPORT==='2p'?'2p':'cpu',had=(SPQ.get('p')||'').split('').map(Number).filter(s=>s===1||s===2),need=m==='cpu'?had.filter(s=>s===1):had;
   if(!need.length){initAudio();startMode(m);return}
-  SPW={m,need,t0:Date.now()};$('sportGo').classList.remove('hide');sportCheck();setTimeout(()=>{if(SPW)sportGo()},40000)}
+  SPW={m,need,t0:Date.now()};$('sportGo').classList.remove('hide');sportCheck();const auto=()=>{if(!SPW)return;if(SPW.need.some(s=>phones[s]&&phones[s].online&&!remote[s].ready)){setTimeout(auto,5000);return}sportGo()};setTimeout(auto,40000)}
 function sportCheck(){if(!SPW)return;const left=SPW.need.filter(s=>!phoneOn(s));
   if(!left.length){sportGo();return}
   $('sportMsg').textContent=(SPW.m==='2p'?'Dua pemain':'Lawan komputer')+' · '+left.map(s=>'P'+s).join(' & ')+' pilih cara kontrol di HP. Pertandingan mulai otomatis, atau tekan MULAI.'}
@@ -1155,33 +1155,37 @@ function mmMsg(t){onlMsg('<span class="mmspin"></span>'+t)}
 function mmFail(h){MM=null;netClose();onlState('pick');onlMsg('<span class="bad">'+h+'</span>')}
 function mmOver(r){if(MM!==r)return true;if(performance.now()-r.t0>90000){mmFail('Belum ada lawan yang sedang mencari. Coba lagi sebentar lagi, atau buat room dan bagikan kodenya.');return true}return false}
 function onlineMatch(){if(typeof Peer==='undefined'){onlMsg('<span class="bad">Mode online butuh internet (PeerJS gagal dimuat).</span>');return}
-  netClose();const r={t0:performance.now()};MM=r;onlState('wait');mmMsg('Mencari lawan…');mmScan(r)}
-function mmScan(r,only){if(mmOver(r))return;mmMsg('Mencari lawan…');const one=only!=null,end=one?only+1:MM_K;
-  const n={me:1,guest:true,mm:true,peer:new Peer(POPTS())};NET=n;let i=one?only:0,cur=null,tm=null;
-  const next=()=>{if(NET!==n||MM!==r)return;clearTimeout(tm);if(cur){const c=cur;cur=null;try{c.close()}catch(e){}}
-    if(i>=end){NET=null;try{n.peer.destroy()}catch(e){}mmHost(r,one?only+1:0);return}
-    const conn=n.peer.connect(ONL+'mm-'+(i++),{reliable:true});cur=conn;n.conn=conn;tm=setTimeout(next,9000);
-    conn.on('open',()=>{if(cur!==conn||n.started)return;clearTimeout(tm);mmMsg('Lawan ketemu! Menyambung…');tm=setTimeout(()=>{if(cur===conn&&!n.started)next()},6000)});
-    conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n||cur!==conn)return;if(m.e==='mm?'){if(!n.started&&MM===r){n.started=true;clearTimeout(tm);MM=null;const rep=()=>{try{conn.send(JSON.stringify({t:'mm!'}))}catch(e){}};if(conn.open)rep();else conn.on('open',rep);mmMsg('Lawan ketemu! Pertandingan dimulai…')}return}if(n.started)onNetGuest(m)});
-    conn.on('close',()=>{if(NET!==n||cur!==conn)return;if(n.started)netLost();else next()})};
-  n.peer.on('open',()=>next());
+  netClose();const r={t0:performance.now()};MM=r;onlState('wait');mmMsg('Mencari lawan…');claimMM(r,0)}
+/* one peer per searcher: it takes the lowest free slot id and at the same time knocks on every LOWER slot,
+   so the later searcher always connects straight to the earlier one */
+function claimMM(r,slot){if(mmOver(r))return;if(slot>=MM_K){setTimeout(()=>{if(MM===r)claimMM(r,0)},1000);return}
+  const n={me:0,host:true,mm:true,code:'',peer:new Peer(ONL+'mm-'+slot,POPTS()),outs:new Map()};NET=n;let tk=null;
+  const matched=(conn,isHost)=>{n.ok=true;n.started=true;n.me=isHost?0:1;n.host=isHost;n.guest=!isHost;n.conn=conn;clearTimeout(tk);clearTimeout(n.ht);MM=null;
+    for(const c of n.outs.values())if(c!==conn)try{c.close()}catch(e){}n.outs.clear();if(n.inc&&n.inc!==conn)try{n.inc.close()}catch(e){}
+    n.noRe=true;try{n.peer.disconnect()}catch(e){}mmMsg('Lawan ketemu! Pertandingan dimulai…');
+    if(isHost)setTimeout(()=>{if(NET===n&&conn.open){initAudio();startMode('online')}},900)};
+  const knock=()=>{if(NET!==n||MM!==r||n.ok||mmOver(r))return;
+    for(let i=0;i<slot;i++){const id=ONL+'mm-'+i;if(n.outs.has(id))continue;const conn=n.peer.connect(id,{reliable:true});n.outs.set(id,conn);
+      const drop=()=>{if(n.outs.get(id)===conn)n.outs.delete(id)};
+      setTimeout(()=>{if(!n.ok&&n.outs.get(id)===conn&&!conn.open){drop();try{conn.close()}catch(e){}}},10000);
+      conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n)return;
+        if(m.e==='mm?'){if(n.ok||n.inc||MM!==r){try{conn.close()}catch(e){}return}try{conn.send(JSON.stringify({t:'mm!'}))}catch(e){}matched(conn,false);return}
+        if(n.ok&&n.conn===conn&&n.guest)onNetGuest(m)});
+      conn.on('close',()=>{if(NET!==n)return;if(n.ok&&n.conn===conn)netLost();else drop()})}
+    tk=setTimeout(knock,3000)};
+  n.peer.on('open',()=>{if(NET!==n)return;mmMsg(slot?'Mencari lawan…':'Menunggu pemain lain yang juga mencari lawan…');knock()});
+  n.peer.on('connection',conn=>{if(NET!==n||n.ok||n.inc||MM!==r){try{conn.close()}catch(e){}return}n.inc=conn;
+    const free=()=>{if(n.inc===conn)n.inc=null;clearTimeout(n.ht)};
+    n.ht=setTimeout(()=>{if(n.inc===conn&&!n.ok){free();try{conn.close()}catch(e){}}},10000);
+    conn.on('open',()=>{if(NET!==n||n.inc!==conn||n.ok)return;try{conn.send(JSON.stringify({e:'mm?'}))}catch(e){}});
+    conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n)return;
+      if(m.t==='mm!'){if(n.ok||n.inc!==conn||MM!==r)return;matched(conn,true);return}
+      if(n.ok&&n.conn===conn&&n.host)onNetHost(m)});
+    conn.on('close',()=>{if(NET!==n)return;if(n.ok&&n.conn===conn)netLost();else free()})});
   n.peer.on('error',err=>{if(NET!==n)return;const t=err&&err.type||'error';
-    if(t==='peer-unavailable'){const msg=String(err&&err.message||'');if(cur&&!cur.open&&(!msg||msg.includes(cur.peer)))next();return}
-    if(n.started)netLost();else mmFail('Gagal mencari lawan ('+esc(t)+'). Cek internet lalu coba lagi.')})}
-function mmHost(r,slot){if(mmOver(r))return;if(slot>=MM_K){setTimeout(()=>mmScan(r),1500);return}
-  const n={me:0,host:true,mm:true,code:'',peer:new Peer(ONL+'mm-'+slot,POPTS())};NET=n;let tm=null;
-  const rescan=()=>{if(NET!==n||n.conn&&n.conn.open)return;NET=null;try{n.peer.destroy()}catch(e){}mmScan(r)};
-  n.peer.on('open',()=>{if(NET!==n)return;mmMsg('Menunggu pemain lain yang juga mencari lawan…');tm=setTimeout(rescan,6000+Math.random()*6000)});
-  n.peer.on('connection',conn=>{if(NET!==n||n.conn||MM!==r){try{conn.close()}catch(e){}return}n.conn=conn;clearTimeout(tm);tm=setTimeout(()=>{if(!conn.open){n.conn=null;try{conn.close()}catch(e){}rescan()}},10000);
-    conn.on('open',()=>{clearTimeout(tm);if(NET!==n||n.conn!==conn)return;try{conn.send(JSON.stringify({e:'mm?'}))}catch(e){}
-      tm=setTimeout(()=>{if(NET===n&&n.conn===conn&&!n.ok){n.conn=null;try{conn.close()}catch(e){}rescan()}},4000)});
-    conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n||n.conn!==conn)return;
-      if(m.t==='mm!'){if(n.ok||MM!==r)return;n.ok=true;clearTimeout(tm);MM=null;n.noRe=true;try{n.peer.disconnect()}catch(e){}mmMsg('Lawan ketemu! Pertandingan dimulai…');setTimeout(()=>{if(NET===n&&conn.open){initAudio();startMode('online')}},900);return}
-      if(n.ok)onNetHost(m)});
-    conn.on('close',()=>{if(NET!==n||n.conn!==conn)return;if(!n.ok){n.conn=null;clearTimeout(tm);rescan()}else netLost()})});
-  n.peer.on('error',err=>{if(NET!==n)return;const t=err&&err.type||'error';
-    if(t==='unavailable-id'){NET=null;clearTimeout(tm);try{n.peer.destroy()}catch(e){}mmScan(r,slot);return}
-    if(t==='peer-unavailable'||n.noRe)return;mmFail('Gagal mencari lawan ('+esc(t)+'). Cek internet lalu coba lagi.')});
+    if(t==='unavailable-id'){NET=null;clearTimeout(tk);try{n.peer.destroy()}catch(e){}claimMM(r,slot+1);return}
+    if(t==='peer-unavailable'){const msg=String(err&&err.message||'');for(const[id,c]of n.outs)if(msg.endsWith(id)&&!c.open)n.outs.delete(id);return}
+    if(n.noRe)return;mmFail('Gagal mencari lawan ('+esc(t)+'). Cek internet lalu coba lagi.')});
   n.peer.on('disconnected',()=>{try{if(NET===n&&!n.noRe)n.peer.reconnect()}catch(e){}})}
 function onNetHost(m){if(mode!=='online')return;
   if(m.t==='in'){netIn.x=clamp(+m.x||0,-1,1);netIn.z=clamp(+m.z||0,-1,1);netIn.auto=!!m.a}
