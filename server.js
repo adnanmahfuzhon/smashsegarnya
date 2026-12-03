@@ -20,6 +20,8 @@ const server = http.createServer(async (req, res) => {
     return res.end(svg);
   }
   if (url.pathname === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  // quick check that this server has the online relay (open it in a browser: should say "online relay: ok")
+  if (url.pathname === '/online-check') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('online relay: ok (' + peers.size + ' sedang online)'); }
   let p = url.pathname;
   if (p === '/') p = '/index.html';
   if (p === '/tenis') p = '/host.html';

@@ -28,7 +28,11 @@
     }
     _connect() {
       const ws = this._ws = new WebSocket(WSURL());
-      ws.onopen = () => this._tx({ t: 'pr', a: 'reg', id: this._want || this.id || undefined });
+      ws.onopen = () => {
+        this._tx({ t: 'pr', a: 'reg', id: this._want || this.id || undefined });
+        // a server without the relay (old server.js still running) never answers: say so instead of waiting forever
+        clearTimeout(this._regT); this._regT = setTimeout(() => { if (this._ws === ws && !this.open && !this.destroyed) this._emit('error', perr('server-old', 'Server belum mendukung online')); }, 6000);
+      };
       ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && m.t === 'pr') this._rx(m); };
       ws.onerror = () => {};
       ws.onclose = () => {
@@ -41,7 +45,7 @@
     }
     _tx(m) { if (this._ws && this._ws.readyState === 1) this._ws.send(JSON.stringify(m)); }
     _rx(m) {
-      if (m.a === 'open') { this.id = m.id; this.open = true; this.disconnected = false; this._emit('open', m.id); return; }
+      if (m.a === 'open') { clearTimeout(this._regT); this.id = m.id; this.open = true; this.disconnected = false; this._emit('open', m.id); return; }
       if (m.a === 'err') {
         if (m.cid && this._conns[m.cid]) { const c = this._conns[m.cid]; c._done = true; delete this._conns[m.cid]; }
         this._emit('error', perr(m.type, m.msg)); return;
@@ -58,7 +62,7 @@
     }
     disconnect() { this.disconnected = true; }
     reconnect() { if (this.destroyed || this.open) return; if (!this._ws || this._ws.readyState > 1) this._connect(); }
-    destroy() { if (this.destroyed) return; this.destroyed = true; this.open = false; for (const c of Object.values(this._conns)) c.close(); try { this._ws && this._ws.close(); } catch (e) {} }
+    destroy() { if (this.destroyed) return; this.destroyed = true; clearTimeout(this._regT); this.open = false; for (const c of Object.values(this._conns)) c.close(); try { this._ws && this._ws.close(); } catch (e) {} }
   }
   window.Peer = RelayPeer;
 })();

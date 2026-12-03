@@ -9,6 +9,10 @@
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* cb: { msg(html, waiting), open(isHost), data(m), lost(), fail(html) } */
+  // clear reasons for the failures that are not the player's internet
+  const why = (t) => t === 'server-old' ? 'Server game belum versi terbaru. Ambil pembaruan dari GitHub lalu jalankan ulang server (node server.js), kemudian coba lagi.'
+    : t === 'network' && window.Peer && window.Peer.name === 'RelayPeer' ? 'Tidak bisa tersambung ke server online (WebSocket /ws). Cek internet, atau pastikan server/proxy mengizinkan WebSocket.'
+    : t === 'network' || t === 'server-error' || t === 'socket-error' ? 'Jalur online lewat GitHub Pages sedang gagal. Main online paling lancar dari alamat server game kamu sendiri.' : '';
   window.SOnline = function (prefix, cb) {
     const OPTS = () => Object.assign({ debug: 0 }, window.SS_PEER_OPTS || {});
     let N = null, MM = null;
@@ -32,7 +36,7 @@
       n.peer.on('error', (err) => {
         if (N !== n) return; const t = (err && err.type) || 'error';
         if (t === 'unavailable-id' && tries < 4) { close(); host(tries + 1); return; }
-        if (t === 'peer-unavailable') return; close(); cb.fail('Room gagal dibuat (' + esc(t) + '). Cek internet lalu coba lagi.');
+        if (t === 'peer-unavailable') return; close(); cb.fail(why(t) || 'Room gagal dibuat (' + esc(t) + '). Cek internet lalu coba lagi.');
       });
       n.peer.on('disconnected', () => { try { if (N === n && !n.live) n.peer.reconnect(); } catch (e) {} });
     }
@@ -50,7 +54,7 @@
       });
       n.peer.on('error', (err) => {
         if (N !== n) return; const t = (err && err.type) || 'error'; close();
-        cb.fail(t === 'peer-unavailable' ? 'Kode room ' + c + ' tidak ditemukan. Cek lagi ya.' : 'Gagal tersambung (' + esc(t) + '). Cek internet lalu coba lagi.');
+        cb.fail(t === 'peer-unavailable' ? 'Kode room ' + c + ' tidak ditemukan. Cek lagi ya.' : (why(t) || 'Gagal tersambung (' + esc(t) + '). Cek internet lalu coba lagi.'));
       });
     }
 
@@ -78,7 +82,7 @@
       n.peer.on('error', (err) => {
         if (N !== n) return; const t = (err && err.type) || 'error';
         if (t === 'peer-unavailable') { const msg = String((err && err.message) || ''); if (cur && !cur.open && (!msg || msg.includes(cur.peer))) next(); return; }
-        if (n.started) lost(n); else mmFail('Gagal mencari lawan (' + esc(t) + '). Cek internet lalu coba lagi.');
+        if (n.started) lost(n); else mmFail(why(t) || 'Gagal mencari lawan (' + esc(t) + '). Cek internet lalu coba lagi.');
       });
     }
     function wait(r, slot) {
@@ -103,7 +107,7 @@
       n.peer.on('error', (err) => {
         if (N !== n) return; const t = (err && err.type) || 'error';
         if (t === 'unavailable-id') { N = null; clearTimeout(tm); try { n.peer.destroy(); } catch (e) {} wait(r, slot + 1); return; }
-        if (t === 'peer-unavailable' || n.noRe) return; mmFail('Gagal mencari lawan (' + esc(t) + '). Cek internet lalu coba lagi.');
+        if (t === 'peer-unavailable' || n.noRe) return; mmFail(why(t) || 'Gagal mencari lawan (' + esc(t) + '). Cek internet lalu coba lagi.');
       });
       n.peer.on('disconnected', () => { try { if (N === n && !n.noRe) n.peer.reconnect(); } catch (e) {} });
     }
