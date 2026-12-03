@@ -63,13 +63,15 @@
     const mmFail = (h) => { close(); cb.fail(h); };
     function mmOver(r) { if (MM !== r) return true; if (performance.now() - r.t0 > 90000) { mmFail('Belum ada lawan yang sedang mencari. Coba lagi sebentar lagi, atau buat room dan bagikan kodenya.'); return true; } return false; }
     function match() { if (!ok()) return noPeer(); close(); const r = { t0: performance.now() }; MM = r; mmMsg('Mencari lawan…'); scan(r); }
-    function scan(r) {
+    // only: try just that slot (someone is waiting there: its id was taken when we tried to wait in it)
+    function scan(r, only) {
       if (mmOver(r)) return; mmMsg('Mencari lawan…');
-      const n = { me: 1, mm: true, peer: new Peer(OPTS()) }; N = n; let i = 0, cur = null, tm = null;
+      const one = only != null, end = one ? only + 1 : MM_K;
+      const n = { me: 1, mm: true, peer: new Peer(OPTS()) }; N = n; let i = one ? only : 0, cur = null, tm = null;
       const next = () => {
         if (N !== n || MM !== r) return; clearTimeout(tm); if (cur) { const c = cur; cur = null; try { c.close(); } catch (e) {} }
-        if (i >= MM_K) { N = null; try { n.peer.destroy(); } catch (e) {} wait(r, 0); return; }
-        const conn = n.peer.connect(prefix + 'mm-' + (i++), { reliable: true }); cur = conn; n.conn = conn; tm = setTimeout(next, 3500);
+        if (i >= end) { N = null; try { n.peer.destroy(); } catch (e) {} wait(r, one ? only + 1 : 0); return; }
+        const conn = n.peer.connect(prefix + 'mm-' + (i++), { reliable: true }); cur = conn; n.conn = conn; tm = setTimeout(next, 9000);
         conn.on('open', () => { if (cur !== conn || n.started) return; clearTimeout(tm); mmMsg('Lawan ketemu! Menyambung…'); tm = setTimeout(() => { if (cur === conn && !n.started) next(); }, 6000); });
         conn.on('data', (raw) => {
           const m = parse(raw); if (!m || N !== n || cur !== conn) return;
@@ -89,10 +91,10 @@
       if (mmOver(r)) return; if (slot >= MM_K) { setTimeout(() => scan(r), 1500); return; }
       const n = { me: 0, mm: true, peer: new Peer(prefix + 'mm-' + slot, OPTS()) }; N = n; let tm = null;
       const rescan = () => { if (N !== n || (n.conn && n.conn.open)) return; N = null; try { n.peer.destroy(); } catch (e) {} scan(r); };
-      n.peer.on('open', () => { if (N !== n) return; mmMsg('Menunggu pemain lain yang juga mencari lawan…'); tm = setTimeout(rescan, 4000 + Math.random() * 6000); });
+      n.peer.on('open', () => { if (N !== n) return; mmMsg('Menunggu pemain lain yang juga mencari lawan…'); tm = setTimeout(rescan, 6000 + Math.random() * 6000); });
       n.peer.on('connection', (conn) => {
         if (N !== n || n.conn || MM !== r) { try { conn.close(); } catch (e) {} return; } n.conn = conn; clearTimeout(tm);
-        tm = setTimeout(() => { if (!conn.open) { n.conn = null; try { conn.close(); } catch (e) {} rescan(); } }, 6000);
+        tm = setTimeout(() => { if (!conn.open) { n.conn = null; try { conn.close(); } catch (e) {} rescan(); } }, 10000);
         conn.on('open', () => {
           clearTimeout(tm); if (N !== n || n.conn !== conn) return; try { conn.send(JSON.stringify({ e: 'mm?' })); } catch (e) {}
           tm = setTimeout(() => { if (N === n && n.conn === conn && !n.ok) { n.conn = null; try { conn.close(); } catch (e) {} rescan(); } }, 4000);
@@ -106,7 +108,7 @@
       });
       n.peer.on('error', (err) => {
         if (N !== n) return; const t = (err && err.type) || 'error';
-        if (t === 'unavailable-id') { N = null; clearTimeout(tm); try { n.peer.destroy(); } catch (e) {} wait(r, slot + 1); return; }
+        if (t === 'unavailable-id') { N = null; clearTimeout(tm); try { n.peer.destroy(); } catch (e) {} scan(r, slot); return; } // someone waits here: join them
         if (t === 'peer-unavailable' || n.noRe) return; mmFail(why(t) || 'Gagal mencari lawan (' + esc(t) + '). Cek internet lalu coba lagi.');
       });
       n.peer.on('disconnected', () => { try { if (N === n && !n.noRe) n.peer.reconnect(); } catch (e) {} });

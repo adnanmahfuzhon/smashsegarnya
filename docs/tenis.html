@@ -1155,11 +1155,11 @@ function mmFail(h){MM=null;netClose();onlState('pick');onlMsg('<span class="bad"
 function mmOver(r){if(MM!==r)return true;if(performance.now()-r.t0>90000){mmFail('Belum ada lawan yang sedang mencari. Coba lagi sebentar lagi, atau buat room dan bagikan kodenya.');return true}return false}
 function onlineMatch(){if(typeof Peer==='undefined'){onlMsg('<span class="bad">Mode online butuh internet (PeerJS gagal dimuat).</span>');return}
   netClose();const r={t0:performance.now()};MM=r;onlState('wait');mmMsg('Mencari lawan…');mmScan(r)}
-function mmScan(r){if(mmOver(r))return;mmMsg('Mencari lawan…');
-  const n={me:1,guest:true,mm:true,peer:new Peer(POPTS())};NET=n;let i=0,cur=null,tm=null;
+function mmScan(r,only){if(mmOver(r))return;mmMsg('Mencari lawan…');const one=only!=null,end=one?only+1:MM_K;
+  const n={me:1,guest:true,mm:true,peer:new Peer(POPTS())};NET=n;let i=one?only:0,cur=null,tm=null;
   const next=()=>{if(NET!==n||MM!==r)return;clearTimeout(tm);if(cur){const c=cur;cur=null;try{c.close()}catch(e){}}
-    if(i>=MM_K){NET=null;try{n.peer.destroy()}catch(e){}mmHost(r,0);return}
-    const conn=n.peer.connect(ONL+'mm-'+(i++),{reliable:true});cur=conn;n.conn=conn;tm=setTimeout(next,3500);
+    if(i>=end){NET=null;try{n.peer.destroy()}catch(e){}mmHost(r,one?only+1:0);return}
+    const conn=n.peer.connect(ONL+'mm-'+(i++),{reliable:true});cur=conn;n.conn=conn;tm=setTimeout(next,9000);
     conn.on('open',()=>{if(cur!==conn||n.started)return;clearTimeout(tm);mmMsg('Lawan ketemu! Menyambung…');tm=setTimeout(()=>{if(cur===conn&&!n.started)next()},6000)});
     conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n||cur!==conn)return;if(m.e==='mm?'){if(!n.started&&MM===r){n.started=true;clearTimeout(tm);MM=null;const rep=()=>{try{conn.send(JSON.stringify({t:'mm!'}))}catch(e){}};if(conn.open)rep();else conn.on('open',rep);mmMsg('Lawan ketemu! Pertandingan dimulai…')}return}if(n.started)onNetGuest(m)});
     conn.on('close',()=>{if(NET!==n||cur!==conn)return;if(n.started)netLost();else next()})};
@@ -1170,8 +1170,8 @@ function mmScan(r){if(mmOver(r))return;mmMsg('Mencari lawan…');
 function mmHost(r,slot){if(mmOver(r))return;if(slot>=MM_K){setTimeout(()=>mmScan(r),1500);return}
   const n={me:0,host:true,mm:true,code:'',peer:new Peer(ONL+'mm-'+slot,POPTS())};NET=n;let tm=null;
   const rescan=()=>{if(NET!==n||n.conn&&n.conn.open)return;NET=null;try{n.peer.destroy()}catch(e){}mmScan(r)};
-  n.peer.on('open',()=>{if(NET!==n)return;mmMsg('Menunggu pemain lain yang juga mencari lawan…');tm=setTimeout(rescan,4000+Math.random()*6000)});
-  n.peer.on('connection',conn=>{if(NET!==n||n.conn||MM!==r){try{conn.close()}catch(e){}return}n.conn=conn;clearTimeout(tm);tm=setTimeout(()=>{if(!conn.open){n.conn=null;try{conn.close()}catch(e){}rescan()}},6000);
+  n.peer.on('open',()=>{if(NET!==n)return;mmMsg('Menunggu pemain lain yang juga mencari lawan…');tm=setTimeout(rescan,6000+Math.random()*6000)});
+  n.peer.on('connection',conn=>{if(NET!==n||n.conn||MM!==r){try{conn.close()}catch(e){}return}n.conn=conn;clearTimeout(tm);tm=setTimeout(()=>{if(!conn.open){n.conn=null;try{conn.close()}catch(e){}rescan()}},10000);
     conn.on('open',()=>{clearTimeout(tm);if(NET!==n||n.conn!==conn)return;try{conn.send(JSON.stringify({e:'mm?'}))}catch(e){}
       tm=setTimeout(()=>{if(NET===n&&n.conn===conn&&!n.ok){n.conn=null;try{conn.close()}catch(e){}rescan()}},4000)});
     conn.on('data',raw=>{const m=parseNet(raw);if(!m||NET!==n||n.conn!==conn)return;
@@ -1179,7 +1179,7 @@ function mmHost(r,slot){if(mmOver(r))return;if(slot>=MM_K){setTimeout(()=>mmScan
       if(n.ok)onNetHost(m)});
     conn.on('close',()=>{if(NET!==n||n.conn!==conn)return;if(!n.ok){n.conn=null;clearTimeout(tm);rescan()}else netLost()})});
   n.peer.on('error',err=>{if(NET!==n)return;const t=err&&err.type||'error';
-    if(t==='unavailable-id'){NET=null;clearTimeout(tm);try{n.peer.destroy()}catch(e){}mmHost(r,slot+1);return}
+    if(t==='unavailable-id'){NET=null;clearTimeout(tm);try{n.peer.destroy()}catch(e){}mmScan(r,slot);return}
     if(t==='peer-unavailable'||n.noRe)return;mmFail('Gagal mencari lawan ('+esc(t)+'). Cek internet lalu coba lagi.')});
   n.peer.on('disconnected',()=>{try{if(NET===n&&!n.noRe)n.peer.reconnect()}catch(e){}})}
 function onNetHost(m){if(mode!=='online')return;
