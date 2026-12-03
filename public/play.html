@@ -285,6 +285,8 @@ function connect() {
       $('recon').hidden = true; $('done').hidden = true;
       { const lab = /^pemain \d$/i.test(m.name || '') ? 'PEMAIN ' + slot : 'P' + slot + ' · ' + m.name; for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = lab; }
       if (ready) { sendWS({ t: 'ready', sensor: sensorOn, mode }); show('ctrl'); }
+      // coming from the Sport Segar home: go straight to the controller (unless this phone uses the swing sensor), so the player can move at once
+      else if (!again && /[?&]h=1\b/.test(location.search) && lstore.get('ssPick') !== 'sensor') $('pickPad').onclick();
       else if (!again) show('sensor');
       wake();
     }
@@ -589,7 +591,7 @@ function endSwing(w) {
   }
   doSwing(powerOf(w), k, d);
 }
-$('sensBtn').onclick = async () => {
+$('sensBtn').onclick = async () => { lstore.set('ssPick', 'sensor');
   $('serr').textContent = '';
   if (!window.isSecureContext) { $('serr').textContent = 'Sensor gerak butuh alamat HTTPS. Pilih Kontroler dulu.'; return; }
   try {
@@ -619,7 +621,7 @@ $('sensBtn').onclick = async () => {
   $('hpWait').onclick = () => { sendWS({ t: 'hold', a: 'wait' }); $('holdP').classList.add('waiting'); };
   $('hpExit').onclick = () => { sendWS({ t: 'hold', a: 'exit' }); $('holdP').hidden = true; };
 }
-$('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; goFull(); finishSetup(); };
+$('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; lstore.set('ssPick', 'pad'); try { goFull(); } catch (e) {} finishSetup(); };
 $('skipCal').onclick = () => { rec = null; let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; if (c.normR) { normR = c.normR; normA = c.normA; } } calib = null; finishSetup(); };
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion'); document.body.classList.toggle('pad', mode !== 'motion'); document.body.classList.add('inctrl');
