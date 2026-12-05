@@ -41,8 +41,32 @@
 
   /* ---------- audio ---------- */
   let actx = null, musicOn = store.get('sportMusic', '1') === '1';
-  const music = new Audio('audio/home.mp3'); music.loop = true; music.volume = 0.45;
-  function unlock() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === 'suspended') actx.resume(); if (musicOn && music.paused) music.play().catch(() => {}); }
+  /* music: one track per screen (hub = home, every bowling lane and dayung track has its own file), crossfaded.
+     A missing file falls back along MUS_FB, like tennis does. */
+  const MUS_FB = { 'bowl-arena': 'home', 'bowl-beach': 'beach', 'bowl-city': 'home', 'row-kebun': 'home', 'row-pantai': 'beach', 'row-kota': 'home', beach: 'home' };
+  const MUS_ALL = ['home', 'bowl-arena', 'bowl-beach', 'bowl-city', 'row-kebun', 'row-pantai', 'row-kota', 'beach'], MUS_VOL = 0.45;
+  const tracks = {}; let musKey = null, musUnlocked = false;
+  function musTrack(k) { if (tracks[k] !== undefined) return tracks[k]; const a = new Audio('audio/' + k + '.mp3'); a.loop = true; a.preload = 'auto'; a.volume = 0; a._v = 0; a.addEventListener('error', () => { tracks[k] = null; if (musKey === k) musKey = null; }); tracks[k] = a; return a; }
+  function musPick(k) { let n = 0; while (k && musTrack(k) === null && n++ < 4) k = MUS_FB[k]; return k && tracks[k] ? k : null; }
+  function musWant() {
+    if (mode === 'game' || mode === 'cal') return 'bowl-' + (B.theme || hub.th.bowling);
+    if (mode === 'row' || mode === 'rowcal') return 'row-' + ((RG.race && RG.race.th) || hub.th.dayung);
+    return 'home';
+  }
+  function musPlay(a) { a._try = performance.now(); try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  function musicTick(dt) {
+    const want = musicOn ? musPick(musWant()) : null;
+    if (want !== musKey) musKey = want;
+    if (want) { const a = tracks[want]; if (a.paused && performance.now() - (a._try || 0) > 1000) musPlay(a); }
+    for (const k in tracks) { const a = tracks[k]; if (!a) continue; const tgt = k === musKey ? MUS_VOL : 0; a._v += (tgt - a._v) * Math.min(1, dt * 2.5); if (Math.abs(a._v - tgt) < 0.005) a._v = tgt; a.volume = Math.max(0, Math.min(1, a._v)); if (tgt === 0 && a._v === 0 && !a.paused) a.pause(); }
+  }
+  /* iOS/Safari only lets audio start inside a tap: on the first tap, unlock every track (play + pause at volume 0). */
+  function musGesture() {
+    if (!musicOn) return;
+    if (!musUnlocked) { musUnlocked = true; for (const k of MUS_ALL) { const a = musTrack(k); if (!a || k === musKey) continue; a.volume = 0; try { const pr = a.play(); if (pr && pr.then) pr.then(() => { if (k !== musKey) a.pause(); }).catch(() => {}); } catch (e) {} } }
+    const a = musKey && tracks[musKey]; if (a && a.paused) musPlay(a);
+  }
+  function unlock() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === 'suspended') actx.resume(); if (!musKey && musicOn) musKey = musPick(musWant()); musGesture(); }
   addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
   function noise(dur, freq, vol, type) {
     if (!actx) return; const n = actx.sampleRate * dur, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
@@ -63,7 +87,7 @@
   const sfx0 = Object.assign({}, sfx);
   for (const k of Object.keys(sfx)) sfx[k] = (...a) => { sfx0[k](...a); nfx('sfx', k, a); };
   const audio = { tone, noise: (d, f, v, t) => noise(d, f, v, t) };
-  function setMusic(on) { musicOn = on; store.set('sportMusic', on ? '1' : '0'); $('musBtn').textContent = on ? '🔊 Musik' : '🔇 Musik'; if (on) music.play().catch(() => {}); else music.pause(); }
+  function setMusic(on) { musicOn = on; store.set('sportMusic', on ? '1' : '0'); $('musBtn').textContent = on ? '🔊 Musik' : '🔇 Musik'; if (on) musGesture(); }
   $('musBtn').onclick = () => setMusic(!musicOn); setMusic(musicOn);
   function fullscreen() { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => {})).call(d.documentElement); else (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
   $('fsTop').onclick = fullscreen; $('fsBtn').onclick = fullscreen;
@@ -729,11 +753,12 @@
   function loop(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
     const row = mode === 'row' || mode === 'rowcal' || (mode === 'hub' && sport().k === 'dayung');
+    musicTick(dt);
     if (row) RG.frame(dt); else { update(dt); if (!(mode === 'hub' && sport().k === 'tenis' && $('tfr').classList.contains('on'))) B.frame(now); }
     requestAnimationFrame(loop);
   }
 
   // boot
   connect(); showHub(); requestAnimationFrame(loop);
-  window.__sport = { get game() { return game; }, hub, doThrow, startGame, showHub, hubOk, hubMove, RG };
+  window.__sport = { get game() { return game; }, hub, doThrow, startGame, showHub, hubOk, hubMove, RG, get mus() { return musKey; } };
 })();

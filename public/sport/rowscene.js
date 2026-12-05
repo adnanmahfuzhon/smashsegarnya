@@ -165,7 +165,7 @@
     world.add(g); return g;
   }
   function stands(s, sd, len) {
-    const g = new THREE.Group(), o = sd * (track.half + 7), p = bankPos(s, o); p.y = yAt(o); g.position.copy(p); g.rotation.y = yaw(s) + (sd > 0 ? -Math.PI / 2 : Math.PI / 2);
+    const g = new THREE.Group(), o = sd * (track.half + 7), p = bankPos(s, o); p.y = yAt(o); g.position.copy(p); g.rotation.y = yaw(s) + (sd > 0 ? Math.PI / 2 : -Math.PI / 2); // front row at the water, rows climb away from it
     const cols = [0x0a7cff, 0xff5a1f, 0xffd23f, 0x1fbf5a, 0xff5a8a, 0xffffff, 0x8a3fd6];
     for (let r = 0; r < 4; r++) {
       const st = mesh(G.box, mat('stand', 0xe8f1f8), { out: 0.01 }); st.scale.set(len, 1, 2); st.position.set(0, r + 0.5, r * 2); g.add(st);
@@ -353,7 +353,7 @@
     // rocks and pickups, in both lanes
     const lc = tr.lane.c;
     for (const r of tr.rocks) for (const lane of [-1, 1]) { const g = rock(r.r / 1.25); g.position.copy(at(r.s, lane * lc + r.x)); g.rotation.y = r.id * 1.7; world.add(g); rocks3d.push({ g, s: r.s }); }
-    for (const it of tr.items) [-1, 1].forEach((lane, li) => { const g = it.k === 'fruit' ? fruit(it.f) : bottle(it.k === 'pink'); g.position.copy(at(it.s, lane * lc + it.x)); g.rotation.y = yaw(it.s); g.userData.s = it.s; g.userData.ph = it.id * 0.7; world.add(g); items3d[li][it.id] = g; });
+    for (const it of tr.items) [-1, 1].forEach((lane, li) => { const g = it.k === 'fruit' ? fruit(it.f) : bottle(it.k === 'pink'); g.position.copy(at(it.s, lane * lc + it.x)); g.rotation.y = yaw(it.s); g.userData.s = it.s; g.userData.ph = it.id * 0.7; g.userData.sc0 = g.scale.x; world.add(g); items3d[li][it.id] = g; });
     setLights(0);
   }
 
@@ -362,7 +362,7 @@
     startLamps.forEach((pair, i) => pair.forEach((l) => l.material.color.setHex(n === 4 ? 0x3fe07a : i < n ? 0xff3b3b : 0x3a3f46)));
   }
   function take(laneIdx, id) { const g = items3d[laneIdx] && items3d[laneIdx][id]; if (!g || g.userData.gone) return; g.userData.gone = 1; g.userData.pop = 0.35; const p = g.position.clone(); p.y += 1; splash(p, 10, g.userData.inner && g.children.length > 3 ? 0xffe14d : 0xffffff, 3); }
-  function resetItems() { for (const L of items3d) for (const g of Object.values(L)) { g.userData.gone = 0; g.userData.pop = 0; g.visible = true; g.scale.setScalar(g.userData.sc0 || g.scale.x); } }
+  function resetItems() { for (const L of items3d) for (const g of Object.values(L)) { g.userData.gone = 0; g.userData.pop = 0; g.visible = true; g.scale.setScalar(g.userData.sc0); } }
 
   /* boats: list of { key: 1 | 2 | 'cpu', label: 'P1' ... } */
   function setBoats(list) { for (const b of boats) world.remove(b.g); boats = list.map((b) => kayak(b.key, b.label)); }
@@ -483,6 +483,6 @@
     resize();
   }
 
-  window.RScene = { init, build, setBoats, place, take, resetItems, setLights, showPodium, hidePodium, render, tick, resize, clearFx, splash, at, fwd, yaw, COL, THEMES,
+  window.RScene = { init, build, setBoats, place, take, resetItems, _items: () => items3d, setLights, showPodium, hidePodium, render, tick, resize, clearFx, splash, at, fwd, yaw, COL, THEMES,
     get track() { return track; }, get theme() { return theme; }, get ready() { return !!renderer; }, get boats() { return boats; }, get canvas() { return renderer && renderer.domElement; } };
 })();

@@ -178,6 +178,7 @@ Setiap pemain punya botol bonus sendiri yang diletakkan di luar garis lapangan, 
 - Halaman depan: **"Retro Game"** oleh the_mountain (Pixabay, ID 593063).
 - Lapangan Pantai: **"Tropic Dash"** oleh BonfireLightMusic (Pixabay, ID 357222).
 - Lapangan Stadion dan Tengah Kota untuk sementara memakai dua lagu di atas, sampai lagu khususnya ditambahkan.
+- Bowling dan Dayung: tiap lorong dan tiap lintasan punya slot musik sendiri (`bowl-arena`, `bowl-beach`, `bowl-city`, `row-kebun`, `row-pantai`, `row-kota` di folder audio). Selama file lagunya belum ada, layar Pantai memakai "Tropic Dash" dan yang lain memakai "Retro Game".
 - Musik berpindah halus (crossfade) antara lobi, tiap lapangan, dan podium. Tombol **🔊 Musik** di kanan atas untuk menyalakan atau mematikan musik.
 - Cutscene jurus pamungkas punya jingle retro sendiri dalam tiga bagian: suara mengisi tenaga saat close-up, ledakan saat panel komik, dan fanfare saat "GAME …!". Musik latar otomatis mengecil selama cutscene.
 - Efek suara: file di folder efek suara dipakai kalau ada (pukulan, pantulan, poin, panggilan OUT/NET, power shot, dash, kemenangan); kalau belum ada, game memakai bunyi bawaan.
