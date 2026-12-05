@@ -213,12 +213,13 @@ body.motion #emoWrap{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:
       <text class="lbl" x="12" y="20">Pegang ujung bawah HP seperti gagang raket</text>
     </svg>
     <p class="calhow">HP tegak, layar menghadap kamu. Jempol menahan tombol merah selama mengayun, gerakan lain tidak direkam.</p>
-    <p class="muted" id="calP">Ayunan biasa seperti memukul bola. Tahan tombol, ayun sekali, lepas. Ulangi 3 kali.</p>
-    <div class="dots" id="calDots"><i></i><i></i><i></i></div>
+    <p class="muted" id="calP">Tahan tombol, ayun sekali, lepas. Hasilnya langsung terlihat di layar besar.</p>
+    <div class="dots" id="calDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="err" id="calErr"></div>
+    <div id="calAsk" style="display:none;gap:8px;width:100%"><button class="btn ghost" type="button" id="calRedo" style="flex:1">↺ Ulangi</button><button class="btn" type="button" id="calOk" style="flex:1.4">Oke, lanjut</button></div>
     <div class="meter"><b id="meter"></b></div>
     <button class="recbtn" type="button" id="recBtn"><span><i class="dot"></i><span id="recT">TAHAN &amp; AYUN</span></span><small id="recS">Tahan tombol pakai jempol, ayun sekali, lalu lepas</small></button>
-    <button class="btn ghost" id="skipCal">Lewati (pakai pengaturan bawaan / kalibrasi terakhir)</button>
+    <button class="btn ghost" id="skipCal">Lewati (pakai kalibrasi terakhir / bawaan)</button>
   </div>
 </div>
 
@@ -385,7 +386,14 @@ setInterval(() => { if (sid !== null) sendStick(true); }, 250);
 /* swing speed -> shot strength, relative to the player's own normal swing from calibration step 1.
    Mostly gyro speed (clean signal); acceleration spikes easily, so it only adds a little and is capped.
    ratio ~1 (normal swing) = 1.0, up to 2.2x normal still lands in (1.3), only much harder swings risk OUT. */
+/* with the 6-point calibration: the player's own slow swing = 0.8 (soft), fast swing = 1.3 (hard, still in) */
+let PC = null; // { slowR, fastR }
 function powerOf(w) {
+  if (PC && PC.fastR > PC.slowR) {
+    const u = (w.rot - PC.slowR) / Math.max(60, PC.fastR - PC.slowR);
+    const f = u < 0 ? 0.8 + u * 0.5 : u <= 1 ? 0.8 + 0.5 * u : 1.3 + Math.min(0.5, (u - 1) * 0.4);
+    return Math.max(0.45, Math.min(1.8, f));
+  }
   const r = 0.8 * (w.rot / normR) + 0.2 * Math.min(w.acc / normA, 2.5);
   const f = r < 1 ? 0.45 + 0.55 * Math.max(0, Math.min(1, (r - 0.25) / 0.75)) : r < 2.2 ? 1 + 0.3 * (r - 1) / 1.2 : 1.3 + Math.min(0.5, (r - 2.2) * 0.4);
   return Math.max(0.45, Math.min(1.8, f));
@@ -433,8 +441,9 @@ let axMode = lstore.get('ssAx') || (IOS ? 'webkit' : 'spec');
 const accSign = IOS ? -1 : 1;
 const DEF_M = { R: [-0.75, 0, -0.4], L: [0.75, 0, -0.4], U: [0, 0.75, 0.4], D: [0, -0.75, 0.4] };
 const DEF_CAL = { m: DEF_M, c: [0, 0, -0.4], d: [-1.5, 0, 0], dd: 1.125, def: true };
-try { dirCal = JSON.parse(lstore.get('ssDir3') || 'null'); } catch { dirCal = null; }
-if (!dirCal || !dirCal.m) dirCal = DEF_CAL;
+let CAL4 = null; try { CAL4 = JSON.parse(lstore.get('ssCal4') || 'null'); } catch { CAL4 = null; }
+function useCal4(c) { if (!c || !c.dir || !c.dir.m) return false; dirCal = c.dir; PC = { slowR: c.slowR, fastR: c.fastR }; thR = c.thR; thA = c.thA; return true; }
+if (!useCal4(CAL4)) dirCal = DEF_CAL;
 const bias = [0, 0, 0]; let grav = null, calmN = 0, prevT = 0;
 const axVote = { spec: [0, 0], webkit: [0, 0], n: 0, done: !!lstore.get('ssAx') };
 const gyroOf = (r, m) => { const a = r.alpha || 0, b = r.beta || 0, g = r.gamma || 0; return m === 'webkit' ? [a, b, g] : [b, g, a]; };
@@ -514,18 +523,57 @@ function buildCal(S) {
   dirCal = prev; return bad ? { bad } : { cal };
 }
 const CAL_STEPS = [
-  { key: 'any', n: 3, t: 'Kalibrasi 1/5', p: 'Ayunan biasa seperti memukul bola. Tahan tombol, ayun sekali, lepas. Ulangi 3 kali.', a: '' },
-  { key: 'R', n: 4, t: 'Kalibrasi 2/5', p: 'Ayun dari KIRI ke KANAN. Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '⟶' },
-  { key: 'L', n: 4, t: 'Kalibrasi 3/5', p: 'Ayun dari KANAN ke KIRI. Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '⟵' },
-  { key: 'U', n: 4, t: 'Kalibrasi 4/5', p: 'Ayun dari BAWAH ke ATAS (lob). Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '↑' },
-  { key: 'D', n: 4, t: 'Kalibrasi 5/5', p: 'Ayun dari ATAS ke BAWAH (smash). Tahan tombol, ayun sekali, lepas. Ulangi 4 kali.', a: '↓' },
+  { key: 'U', fig: 'U', t: 'Kalibrasi 1/6 · LOB', p: 'Ayun dari BAWAH ke ATAS seperti melambungkan bola.', a: '↑' },
+  { key: 'D', fig: 'D', t: 'Kalibrasi 2/6 · SMASH', p: 'Ayun dari ATAS ke BAWAH seperti smash.', a: '↓' },
+  { key: 'R', fig: 'R', t: 'Kalibrasi 3/6 · KIRI → KANAN', p: 'Ayun dari KIRI ke KANAN.', a: '⟶' },
+  { key: 'L', fig: 'L', t: 'Kalibrasi 4/6 · KANAN → KIRI', p: 'Ayun dari KANAN ke KIRI.', a: '⟵' },
+  { key: 'slow', fig: 'any', t: 'Kalibrasi 5/6 · AYUN PELAN', p: 'Ayunan biasa tapi pelan, seperti pukulan lembut.', a: '' },
+  { key: 'fast', fig: 'any', t: 'Kalibrasi 6/6 · AYUN CEPAT', p: 'Ayunan biasa sekencang yang masih nyaman.', a: '' },
 ];
-const CAL_NAME = { R: 'kiri ke kanan', L: 'kanan ke kiri', U: 'bawah ke atas', D: 'atas ke bawah' };
+const CAL_NAME = { R: 'kiri ke kanan', L: 'kanan ke kiri', U: 'bawah ke atas (lob)', D: 'atas ke bawah (smash)' };
+function calAsk(on) { $('calAsk').style.display = on ? 'flex' : 'none'; $('calOk').textContent = calib && calib.step === CAL_STEPS.length - 1 ? 'Oke, selesai' : 'Oke, lanjut'; }
 function calStep(i) {
-  calib.step = i; calib.cur = []; const st = CAL_STEPS[i];
-  $('calT').textContent = calib.redo ? 'Ulangi: ' + CAL_NAME[st.key] : st.t; $('calP').textContent = st.p; $('calA').textContent = st.a;
-  $('calDots').innerHTML = '<i></i>'.repeat(st.n);
-  $('calFig').setAttribute('class', 'calfig k-' + st.key);
+  calib.step = i; calib.pend = null; const st = CAL_STEPS[i];
+  $('calT').textContent = calib.redo ? 'Ulangi: ' + (CAL_NAME[st.key] || st.t) : st.t; $('calP').textContent = st.p + ' Tahan tombol, ayun sekali, lepas. Hasilnya terlihat di layar besar.'; $('calA').textContent = st.a; $('calA').hidden = !st.a;
+  [...$('calDots').children].forEach((d, k) => d.classList.toggle('on', k < i));
+  $('calFig').setAttribute('class', 'calfig k-' + st.fig); calAsk(false);
+  sendWS({ t: 'cal', a: 'step', i });
+}
+/* direction model from what is recorded so far (built-in centres for the rest) */
+function partialDir(S) {
+  const m = {}; for (const k of DIRS) m[k] = S[k] ? S[k] : DEF_M[k];
+  const d = m.R.map((x, i) => x - m.L[i]), c = m.R.map((x, i) => (x + m.L[i]) / 2), dd = Math.max(0.05, dot(d, d) / 2);
+  return { c, d, dd, m };
+}
+/* power model from what is recorded so far: before the slow/fast steps, a normal swing counts as 1.0 */
+function partialPow(S) {
+  const sl = S.slow && S.slow.rot, fa = S.fast && S.fast.rot, n = DIRS.filter(k => S[k]).map(k => S[k].rot), nm = n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0;
+  if (sl && fa && fa > sl * 1.1) return { slowR: sl, fastR: fa };
+  if (sl) return { slowR: sl, fastR: Math.max(sl * 2, nm * 1.6) };
+  return nm ? { slowR: nm * 0.6, fastR: nm * 1.6 } : null;
+}
+/* swing -> kind ('top' | 'slice' | 'lob' | 'smash') and sideways direction -1..1 */
+function readSwing(w, dc) {
+  let k = w.roll >= 0 ? 'top' : 'slice'; if (CFG.flipSpin) k = k === 'top' ? 'slice' : 'top';
+  let d = null;
+  if (w.f && dc) {
+    const prev = dirCal; dirCal = dc; const cls = classify(dc, w.f); d = dirScore(w.f); dirCal = prev;
+    d = Math.abs(d) < 0.2 ? 0 : Math.sign(d) * Math.min(1, (Math.abs(d) - 0.2) / 0.6);
+    if (cls === 'U' && Math.abs(w.f[1]) > 0.3) { k = 'lob'; d *= 0.5; } else if (cls === 'D' && Math.abs(w.f[1]) > 0.3) { k = 'smash'; d *= 0.5; }
+  }
+  return { k, d };
+}
+function calFinish() {
+  const S = calib.S, f = {}; for (const k of DIRS) f[k] = [S[k].f];
+  const res = buildCal(f);
+  if (res.bad) {
+    $('calErr').textContent = 'Ayunan ' + CAL_NAME[res.bad] + ' masih mirip arah lain. Ulangi dengan ayunan lebih tegas.'; vib([80, 60, 80]);
+    calib.redo = true; delete S[res.bad]; calStep(CAL_STEPS.findIndex(x => x.key === res.bad)); return;
+  }
+  const slowR = S.slow.rot, fastR = Math.max(S.fast.rot, slowR * 1.2);
+  const c = { dir: res.cal, slowR, fastR, thR: Math.max(CFG.minRot, slowR * 0.6), thA: Math.max(CFG.minAcc, S.slow.acc * 0.5) };
+  lstore.set('ssCal4', JSON.stringify(c)); CAL4 = c; useCal4(c);
+  $('calErr').textContent = ''; calib = null; vib([60, 40, 60]); sendWS({ t: 'cal', a: 'end' }); setTimeout(finishSetup, 300);
 }
 /* hold-to-record: the swing is taken only from what happened while the button was held */
 let rec = null;
@@ -558,40 +606,25 @@ $('recBtn').addEventListener('pointerdown', recStart);
 $('recBtn').addEventListener('pointerup', e => recEnd(e, false));
 $('recBtn').addEventListener('pointercancel', e => recEnd(e, true));
 $('recBtn').addEventListener('contextmenu', e => e.preventDefault());
-function startCalib() { calib = { step: 0, cur: [], S: {}, redo: false }; $('calErr').textContent = ''; calStep(0); show('calib'); }
+function startCalib() { calib = { step: 0, S: {}, pend: null, redo: false }; $('calErr').textContent = ''; calStep(0); show('calib'); }
+$('calRedo').onclick = () => { if (!calib) return; calib.pend = null; calAsk(false); $('recS').textContent = 'Tahan tombol pakai jempol, ayun sekali, lalu lepas'; };
+$('calOk').onclick = () => {
+  if (!calib || !calib.pend) return; const st = CAL_STEPS[calib.step]; calib.S[st.key] = calib.pend; calib.pend = null; vib(30);
+  if (calib.redo || calib.step + 1 >= CAL_STEPS.length) { if (CAL_STEPS.every(x => calib.S[x.key])) { calFinish(); return; } calib.redo = false; }
+  calStep(CAL_STEPS.findIndex(x => !calib.S[x.key]));
+};
 function endSwing(w) {
-  if (calib) {
-    const st = CAL_STEPS[calib.step]; calib.cur.push(w); vib(40);
-    [...$('calDots').children].forEach((d, i) => d.classList.toggle('on', i < calib.cur.length));
-    if (calib.cur.length < st.n) return;
-    if (st.key === 'any') {
-      const avgR = calib.cur.reduce((s, c) => s + c.rot, 0) / 3, avgA = calib.cur.reduce((s, c) => s + c.acc, 0) / 3;
-      thR = Math.max(CFG.minRot, avgR * 0.45); thA = Math.max(CFG.minAcc, avgA * 0.45);
-      normR = Math.max(250, avgR); normA = Math.max(8, avgA);
-      const cs = JSON.stringify({ thR, thA, normR, normA }); store.set('ssCal', cs); lstore.set('ssCal', cs);
-      setTimeout(() => calStep(1), 350);
-    } else {
-      calib.S[st.key] = calib.cur.map(c => c.f);
-      if (!calib.redo && calib.step + 1 < CAL_STEPS.length) { setTimeout(() => calStep(calib.step + 1), 350); return; }
-      const res = buildCal(calib.S);
-      if (res.bad) {
-        $('calErr').textContent = 'Ayunan ' + CAL_NAME[res.bad] + ' masih mirip arah lain. Ulangi arah itu dengan ayunan lebih tegas.'; vib([80, 60, 80]);
-        calib.redo = true; setTimeout(() => calStep(CAL_STEPS.findIndex(x => x.key === res.bad)), 1100); return;
-      }
-      $('calErr').textContent = ''; dirCal = res.cal; lstore.set('ssDir3', JSON.stringify(res.cal)); calib = null; setTimeout(finishSetup, 350);
-    }
+  if (calib) { // preview this swing on the big screen as it was read; the player then confirms or redoes it
+    const st = CAL_STEPS[calib.step]; calib.pend = w; vib(40);
+    const S = Object.assign({}, calib.S, { [st.key]: w }), fs = {}; for (const k of DIRS) if (S[k]) fs[k] = S[k].f;
+    const r = readSwing(w, partialDir(fs)), pc = PC; PC = partialPow(S); const sp = powerOf(w); PC = pc;
+    sendWS({ t: 'cal', a: 'shot', i: calib.step, s: +sp.toFixed(2), k: r.k, d: typeof r.d === 'number' ? +r.d.toFixed(2) : null });
+    $('recS').textContent = 'Lihat layar besar. Pilih Oke kalau sudah pas, atau Ulangi.'; calAsk(true);
     return;
   }
   if (!ready || $('ctrl').hidden) return;
-  let k = w.roll >= 0 ? 'top' : 'slice'; if (CFG.flipSpin) k = k === 'top' ? 'slice' : 'top';
-  let d = null;
-  if (mode === 'motion' && w.f) {
-    const cls = classify(dirCal, w.f); d = dirScore(w.f);
-    /* dead zone: small sideways components count as straight, so the ball does not wander */
-    d = Math.abs(d) < 0.2 ? 0 : Math.sign(d) * Math.min(1, (Math.abs(d) - 0.2) / 0.6);
-    if (cls === 'U' && Math.abs(w.f[1]) > 0.3) { k = 'lob'; d *= 0.5; } else if (cls === 'D' && Math.abs(w.f[1]) > 0.3) { k = 'smash'; d *= 0.5; }
-  }
-  doSwing(powerOf(w), k, d);
+  const r = readSwing(w, mode === 'motion' ? dirCal : null); // dead zone inside: small sideways parts count as straight
+  doSwing(powerOf(w), r.k, r.d);
 }
 $('sensBtn').onclick = async () => { lstore.set('ssPick', 'sensor');
   $('serr').textContent = '';
@@ -624,7 +657,7 @@ $('sensBtn').onclick = async () => { lstore.set('ssPick', 'sensor');
   $('hpExit').onclick = () => { sendWS({ t: 'hold', a: 'exit' }); $('holdP').hidden = true; };
 }
 $('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; lstore.set('ssPick', 'pad'); try { goFull(); } catch (e) {} finishSetup(); };
-$('skipCal').onclick = () => { rec = null; let c = null; try { c = JSON.parse(store.get('ssCal') || lstore.get('ssCal') || 'null'); } catch {} if (c) { thR = c.thR; thA = c.thA; if (c.normR) { normR = c.normR; normA = c.normA; } } calib = null; finishSetup(); };
+$('skipCal').onclick = () => { rec = null; if (!useCal4(CAL4)) { dirCal = DEF_CAL; PC = null; } calib = null; sendWS({ t: 'cal', a: 'end' }); finishSetup(); };
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion'); document.body.classList.toggle('pad', mode !== 'motion'); document.body.classList.add('inctrl');
   $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? (dirCal.def ? 'Pakai arah bawaan · ' : '') + 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = ke kiri, bawah→atas = lob, atas→bawah = smash' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin' : 'Tahan lebih lama = pukulan lebih kencang · sentil ke atas = lurus, serong = kiri/kanan, ke bawah = lob';

@@ -161,6 +161,7 @@ wss.on('connection', (ws) => {
       if (m.t === 'ping') return send(ws, { t: 'pong', ts: m.ts });
       if (m.t === 'in') return send(room.host, { t: 'in', slot, x: num(m.x, -1, 1), z: num(m.z, -1, 1) });
       if (m.t === 'swing') return send(room.host, { t: 'swing', slot, s: num(m.s, 0.3, 2), k: m.k === 'slice' || m.k === 'lob' || m.k === 'smash' ? m.k : 'top', d: m.d == null ? undefined : num(m.d, -1, 1) });
+      if (m.t === 'cal') return send(room.host, { t: 'cal', slot, a: m.a === 'shot' || m.a === 'end' ? m.a : 'step', i: Math.max(0, Math.min(9, Math.floor(Number(m.i) || 0))), s: num(m.s, 0.3, 2), k: m.k === 'slice' || m.k === 'lob' || m.k === 'smash' ? m.k : 'top', d: m.d == null ? undefined : num(m.d, -1, 1) });
       if (m.t === 'ready') return send(room.host, { t: 'ready', slot, sensor: !!m.sensor, mode: m.mode === 'motion' ? 'motion' : 'pad' });
       if (m.t === 'skill') return send(room.host, { t: 'skill', slot });
       if (m.t === 'cpu') return send(room.host, { t: 'cpu', slot });

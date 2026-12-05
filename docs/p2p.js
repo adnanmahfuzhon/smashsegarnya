@@ -91,6 +91,7 @@
         if (m.t === 'in') return this._emit({ t: 'in', slot, x: num(m.x, -1, 1), z: num(m.z, -1, 1) });
         if (m.t === 'swing') return this._emit({ t: 'swing', slot, s: num(m.s, 0.3, 2), k: m.k === 'slice' || m.k === 'lob' || m.k === 'smash' ? m.k : 'top', d: m.d == null ? undefined : num(m.d, -1, 1) });
         if (m.t === 'ready') return this._emit({ t: 'ready', slot, sensor: !!m.sensor, mode: m.mode === 'motion' ? 'motion' : 'pad' });
+        if (m.t === 'cal') return this._emit({ t: 'cal', slot, a: m.a === 'shot' || m.a === 'end' ? m.a : 'step', i: Math.max(0, Math.min(9, Math.floor(Number(m.i) || 0))), s: num(m.s, 0.3, 2), k: m.k === 'slice' || m.k === 'lob' || m.k === 'smash' ? m.k : 'top', d: m.d == null ? undefined : num(m.d, -1, 1) });
         if (m.t === 'skill') return this._emit({ t: 'skill', slot });
         if (m.t === 'cpu') return this._emit({ t: 'cpu', slot });
         if (m.t === 'emote') return this._emit({ t: 'emote', slot, e: Math.max(0, Math.min(5, Math.floor(Number(m.e) || 0))) });
