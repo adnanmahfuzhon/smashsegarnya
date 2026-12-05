@@ -134,12 +134,14 @@ function render(m) {
   if (m.v === 'hub') {
     const it = (m.items || [])[m.sel] || {}, base = m.base || '';
     const card = `<div class="sel card"><div class="im" style="background-image:url(${esc(base + (it.img || ''))})">${it.isNew ? '<span class="new">BARU!</span>' : ''}</div><h3>${esc(it.name)}</h3><p>${esc(it.sub)}</p></div><div class="dots">${(m.items || []).map((_, i) => `<i class="${i === m.sel ? 'on' : ''}"></i>`).join('')}</div>`;
+    const calBtn = m.bowl ? `<button class="btn ghost" id="calGo" style="font-size:15px">🎯 Kalibrasi sensor bowling${bcal && bcal.v === 2 ? ' · ✓ sudah' : ''}</button>` : '';
     if (m.pick) {
       V.innerHTML = `<div class="note">${m.step === 2 ? 'Pilih arena ' + esc(m.sport) : 'Pilih olahraga'}</div>${card}
         <div class="nav"><button class="btn ghost arr" data-n="l">◀</button><button class="btn yel go" data-n="ok">${m.step === 2 ? 'MAIN' : 'PILIH'}</button><button class="btn ghost arr" data-n="r">▶</button></div>
-        ${m.step === 2 ? `<div class="row"><button class="btn ghost" data-n="back">← Ganti olahraga</button><button class="btn" data-n="two">2 PEMAIN</button></div>` : ''}`;
+        ${m.step === 2 ? `<div class="row"><button class="btn ghost" data-n="back">← Ganti olahraga</button><button class="btn" data-n="two">2 PEMAIN</button></div>` : ''}${calBtn}`;
       V.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { send({ k: 'nav', d: b.dataset.n }); buzz(12); });
-    } else { V.innerHTML = `<div class="note">P1 sedang memilih ${m.step === 2 ? 'arena' : 'olahraga'}…</div>${card}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); }
+    } else { V.innerHTML = `<div class="note">P1 sedang memilih ${m.step === 2 ? 'arena' : 'olahraga'}…</div>${card}${calBtn}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); }
+    if ($('calGo')) $('calGo').onclick = async () => { await askMotion(); calS = null; send({ k: 'cal', d: 'start' }); buzz(15); };
     return;
   }
   if (m.v === 'tennis') {
@@ -148,11 +150,12 @@ function render(m) {
     setTimeout(() => { location.href = (window.SS_P2P ? 'play.html' : '/play') + '?r=' + code + '&h=1'; }, 150);
     return;
   }
-  if (m.v === 'wait') { V.innerHTML = `<div class="note">${m.rolling ? 'Bola sedang menggelinding…' : 'Giliran ' + esc(m.cur) + ' · Frame ' + m.frame}</div>${scoreHTML(m.sc)}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); return; }
+  if (m.v === 'wait') { V.innerHTML = `<div class="note">${m.calib ? 'P' + m.calib + ' sedang kalibrasi sensor…' : m.rolling ? 'Bola sedang menggelinding…' : 'Giliran ' + esc(m.cur) + ' · Frame ' + m.frame}</div>${scoreHTML(m.sc)}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); return; }
   if (m.v === 'over') {
     V.innerHTML = `<h2 class="rb" style="margin:0;font-size:32px">Selesai!</h2>${scoreHTML(m.sc)}${m.host ? '<div class="row"><button class="btn yel go" data-x="again">Main lagi</button><button class="btn ghost" data-x="hub">Ganti olahraga</button></div>' : '<div class="note">Menunggu P1 memilih main lagi…</div>'}${emoHTML()}`;
     V.querySelectorAll('[data-x]').forEach((b) => b.onclick = () => send({ k: b.dataset.x })); bindEmo(); return;
   }
+  if (m.v === 'cal') { if (!prev || prev.v !== 'cal' || !$('holdBtn')) calView(); return; }
   if (m.v === 'turn') { if (!prev || prev.v !== 'turn') buzz([60, 40, 60]); turnView(m); }
 }
 
@@ -161,10 +164,9 @@ function turnView(m) {
   if (!view || view.v !== 'turn' || !m || m.frame !== turnView.f || m.ball !== turnView.b) { tiltX = 0; tiltSent = 0; } turnView.f = m && m.frame; turnView.b = m && m.ball;
   const V = $('view'), f = FR[m.fruit] || FR.jeruk;
   V.style.alignContent = 'stretch';
-  if (swing && (!bcal || calRun)) return calView(m);
   V.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px;width:100%;height:100%">
     <div class="top"><b class="rb" style="font-size:20px">Giliranmu!</b><span class="note" style="font-size:14px">Frame ${m.frame} · Lemparan ${m.ball}</span></div>
-    ${swing ? `<div id="grip" style="display:flex;gap:10px;align-items:center"><svg viewBox="0 0 60 70" width="54" height="62" aria-hidden="true" style="flex:none${hand === 'L' ? ';transform:scaleX(-1)' : ''}"><circle cx="22" cy="9" r="7" fill="#12233a"/><path d="M22 16v26M22 42l-8 24M22 42l8 24M22 22l12 18" stroke="#12233a" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="31" y="38" width="9" height="17" rx="2" fill="#0a7cff" stroke="#12233a" stroke-width="2"/><path d="M50 58q8-14 2-30" stroke="#ff3b5c" stroke-width="3" fill="none" stroke-dasharray="4 3"/><path d="M48 30l4-4 3 6" fill="#ff3b5c"/></svg><div class="note" id="tiltNote" style="font-size:13px;text-align:left;flex:1">Genggam HP seperti saat berjalan: tangan lurus ke bawah, layar menghadap paha, ujung atas HP ke bawah.<br>Tempel jempol di area merah, geser jempol ke atas/bawah untuk menggeser bola, lalu tanpa mengangkat jempol ayun dan lepas. <a href="#" id="recal" style="color:inherit;font-weight:800">Kalibrasi ulang</a></div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button class="btn ghost" id="handR" style="padding:6px 10px;font-size:14px;${hand === 'R' ? 'outline:3px solid #12233a' : 'opacity:.6'}">Kanan</button><button class="btn ghost" id="handL" style="padding:6px 10px;font-size:14px;${hand === 'L' ? 'outline:3px solid #12233a' : 'opacity:.6'}">Kiri</button></div></div><div id="tiltBar" style="position:relative;height:14px;border-radius:7px;background:rgba(18,35,58,.15)"><i id="tiltDot" style="position:absolute;top:-3px;left:${50 + tiltX * 45}%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${f[1]};border:2px solid #12233a"></i></div><button class="btn red" id="holdBtn" style="position:relative;touch-action:none"><span style="position:absolute;top:10px;left:0;right:0;font-size:16px">▲ ${hand === 'L' ? 'KANAN' : 'KIRI'}</span>TAHAN<small style="font-size:15px">geser jempol untuk posisi bola, ayun ke depan, lalu lepas</small><span style="position:absolute;bottom:10px;left:0;right:0;font-size:16px">${hand === 'L' ? 'KIRI' : 'KANAN'} ▼</span></button>` : `<div id="pad"><span class="pins">▲ ▲ ▲ ▲  PIN</span><svg id="trail"></svg><div class="tip">Geser bola ke kiri/kanan,<br>lalu usap ke atas!</div><div id="ballEl"></div></div>`}
+    ${swing ? `<div id="grip" style="display:flex;gap:10px;align-items:center"><svg viewBox="0 0 60 70" width="54" height="62" aria-hidden="true" style="flex:none${hand === 'L' ? ';transform:scaleX(-1)' : ''}"><circle cx="22" cy="9" r="7" fill="#12233a"/><path d="M22 16v26M22 42l-8 24M22 42l8 24M22 22l12 18" stroke="#12233a" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="31" y="38" width="9" height="17" rx="2" fill="#0a7cff" stroke="#12233a" stroke-width="2"/><path d="M50 58q8-14 2-30" stroke="#ff3b5c" stroke-width="3" fill="none" stroke-dasharray="4 3"/><path d="M48 30l4-4 3 6" fill="#ff3b5c"/></svg><div class="note" id="tiltNote" style="font-size:13px;text-align:left;flex:1">Genggam HP seperti saat berjalan: tangan lurus ke bawah, layar menghadap paha, ujung atas HP ke bawah.<br>Tempel jempol di area merah, geser jempol ke atas/bawah untuk menggeser bola, lalu tanpa mengangkat jempol ayun dan lepas.${bcal && bcal.v === 2 ? '' : '<br><b>Belum dikalibrasi:</b> buka Kalibrasi sensor di menu bowling supaya lemparan pas dengan ayunanmu.'}</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button class="btn ghost" id="handR" style="padding:6px 10px;font-size:14px;${hand === 'R' ? 'outline:3px solid #12233a' : 'opacity:.6'}">Kanan</button><button class="btn ghost" id="handL" style="padding:6px 10px;font-size:14px;${hand === 'L' ? 'outline:3px solid #12233a' : 'opacity:.6'}">Kiri</button></div></div><div id="tiltBar" style="position:relative;height:14px;border-radius:7px;background:rgba(18,35,58,.15)"><i id="tiltDot" style="position:absolute;top:-3px;left:${50 + tiltX * 45}%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${f[1]};border:2px solid #12233a"></i></div><button class="btn red" id="holdBtn" style="position:relative;touch-action:none"><span style="position:absolute;top:10px;left:0;right:0;font-size:16px">▲ ${hand === 'L' ? 'KANAN' : 'KIRI'}</span>TAHAN<small style="font-size:15px">geser jempol untuk posisi bola, ayun ke depan, lalu lepas</small><span style="position:absolute;bottom:10px;left:0;right:0;font-size:16px">${hand === 'L' ? 'KIRI' : 'KANAN'} ▼</span></button>` : `<div id="pad"><span class="pins">▲ ▲ ▲ ▲  PIN</span><svg id="trail"></svg><div class="tip">Geser bola ke kiri/kanan,<br>lalu usap ke atas!</div><div id="ballEl"></div></div>`}
     <div class="ctrls"><button class="btn ghost" id="modeB">${swing ? '👆 Usap' : '📱 Ayun'}</button><button class="btn ghost ${m.skill ? 'has' : ''} ${m.armed ? 'arm' : ''}" id="skillB" style="flex:1">${m.skill ? (m.armed ? 'SKILL AKTIF: ' : 'PAKAI ') + esc(m.skill) : 'Skill: kena Botol Rasa dulu'}</button></div></div>`;
   $('ballEl') && ($('ballEl').style.background = `radial-gradient(circle at 35% 30%,${f[0]},${f[1]} 55%,${f[2]})`);
   $('modeB').onclick = async () => { swing = !swing; try { localStorage.setItem('sportSwing', swing ? '1' : '0'); } catch (e) {} if (swing) await askMotion(); turnView(view); };
@@ -172,7 +174,6 @@ function turnView(m) {
   if (swing) {
     const setHand = (h) => { hand = h; try { localStorage.setItem('sportHand', h); } catch (e) {} turnView(view); };
     $('handR').onclick = () => setHand('R'); $('handL').onclick = () => setHand('L');
-    $('recal').onclick = (e) => { e.preventDefault(); calRun = []; turnView(view); };
     bindSwing();
   } else bindPad();
 }
@@ -210,32 +211,75 @@ async function askMotion() {
    y (gamma) = along the arm, pointing down -> wrist twist at release (curve). Ball position comes from sliding the thumb on the hold area.
    Calibration (below) re-detects these axes per phone; only the sideways sign flips for the left hand. */
 let mot = null;
-/* manual calibration: 4 normal swings in the walking grip, saved per phone. From it: which axis lies along the arm (gravity at rest),
-   which axis carries the pendulum swing, the leftover axis = sideways; plus the normal swing speed and the resting bias of side/twist. */
-let bcal = null, calRun = null;
-try { bcal = JSON.parse(localStorage.getItem('sportBowlCal') || 'null'); } catch (e) {}
+/* calibration (its own screen from the bowling menu, before playing): 5 swings in the walking grip, each confirmed by the player.
+   From them: the axis along the arm (gravity at rest), the swing axis (biggest rotation), the sideways axis (the rest);
+   sideways reading for straight / right / left throws, and swing speed for a slow and a fast swing. Saved per phone. */
+let bcal = null, calS = null;
+try { bcal = JSON.parse(localStorage.getItem('sportBowlCal2') || 'null'); } catch (e) {}
 const DEF_AX = { lng: 2, sw: 0, sd: 1 }; // rate index 0 = alpha (z), 1 = beta (x), 2 = gamma (y)
-const ax = () => (bcal && bcal.ax) || DEF_AX;
-function calView(m) {
-  if (!calRun) calRun = [];
-  const V = $('view');
+const CAL_STEPS = [
+  ['lurus', 'Lempar LURUS', 'Ayun biasa, arahkan bola lurus ke tengah pin.'],
+  ['kanan', 'Lempar ke KANAN', 'Ayun biasa, tapi arahkan tanganmu ke kanan.'],
+  ['kiri', 'Lempar ke KIRI', 'Ayun biasa, tapi arahkan tanganmu ke kiri.'],
+  ['pelan', 'Ayunan PELAN', 'Ayun selembut mungkin, seperti menggelindingkan bola pelan.'],
+  ['cepat', 'Ayunan CEPAT', 'Ayun sekencang yang masih nyaman.']];
+function axesFrom(S) {
+  const avg = (f) => S.reduce((t, x) => t + f(x), 0) / S.length;
+  const g = [0, 1, 2].map(i => avg(x => Math.abs(x.g[i]))), lng = g.indexOf(Math.max(...g));
+  const pk = [0, 1, 2].map(i => i === lng ? -1 : avg(x => x.pk[i])), sw = pk.indexOf(Math.max(...pk));
+  return { lng, sw, sd: 3 - lng - sw };
+}
+function buildCal(smp) { // smp: { lurus, kanan, kiri, pelan, cepat } raw swings (some may be missing while calibrating)
+  const list = Object.values(smp); if (!list.length) return null;
+  const A = axesFrom(list), C = { v: 2, ax: A };
+  if (smp.lurus) { C.s0 = smp.lurus.int[A.sd]; C.t0 = smp.lurus.tw[A.lng]; C.p0 = smp.lurus.peak; }
+  if (smp.kanan) C.sR = smp.kanan.int[A.sd];
+  if (smp.kiri) C.sL = smp.kiri.int[A.sd];
+  if (smp.pelan) C.pS = smp.pelan.peak;
+  if (smp.cepat) C.pF = smp.cepat.peak;
+  return C;
+}
+/* raw swing -> { p power 0..1.1, a sideways -1..1 (+ right), c curve -1..1 (+ hooks right) } */
+function readThrow(m, C) {
+  const A = (C && C.ax) || DEF_AX, side = m.int[A.sd], tw = m.tw[A.lng], s0 = C && C.s0 != null ? C.s0 : 0;
+  let a = (hand === 'L' ? 1 : -1) * (side - s0) / 30;
+  if (C && C.sR != null && C.sL != null) {
+    const d = side - s0, r = C.sR - s0, l = C.sL - s0;
+    if (Math.sign(r) !== Math.sign(l) && Math.abs(r) > 3 && Math.abs(l) > 3) a = Math.sign(d) === Math.sign(r) ? 0.45 * d / r : -0.45 * d / l; // right/left samples land at ±0.45
+  } else if (C && C.sR != null && Math.abs(C.sR - s0) > 3) a = 0.45 * (side - s0) / (C.sR - s0);
+  let p = clamp((m.peak - 120) / 600, 0.1, 1.1);
+  if (C && C.pS && C.pF && C.pF > C.pS * 1.15) p = clamp(0.25 + 0.7 * (m.peak - C.pS) / (C.pF - C.pS), 0.1, 1.1); // slow swing = 0.25, fast = 0.95
+  else if (C && C.p0) p = clamp(0.6 * m.peak / C.p0, 0.1, 1.1);
+  let c = (tw - (C && C.t0 != null ? C.t0 : 0)) / 220; if (Math.abs(c) < 0.08) c = 0;
+  return { p, a: clamp(a, -1, 1), c: clamp(c, -1, 1) };
+}
+function calView() {
+  if (!calS) calS = { i: 0, smp: {}, pend: null };
+  const st = CAL_STEPS[calS.i], V = $('view');
+  V.style.alignContent = 'stretch';
   V.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px;width:100%;height:100%">
-    <div class="top"><b class="rb" style="font-size:20px">Kalibrasi sensor</b><span class="note" style="font-size:14px">Ayunan ${Math.min(calRun.length + 1, 4)} dari 4</span></div>
-    <div class="note" style="font-size:14px">Pegang HP seperti saat berjalan (tangan lurus ke bawah, layar menghadap paha). Tahan area merah, ayun ke depan seperti melempar bola bowling biasa, lalu lepas. Ulangi 4 kali.</div>
-    <div style="display:flex;gap:6px;justify-content:center">${[0, 1, 2, 3].map(i => `<i style="width:22px;height:22px;border-radius:50%;border:2px solid #12233a;background:${i < calRun.length ? '#2bd46b' : 'transparent'}"></i>`).join('')}</div>
-    <button class="btn red" id="holdBtn" style="touch-action:none">TAHAN<small style="font-size:15px" id="calMsg">ayun, lalu lepas</small></button>
-    <div class="ctrls"><button class="btn ghost" id="modeB">👆 Usap</button><button class="btn ghost" id="calSkip" style="flex:1">Lewati (pakai bawaan)</button></div></div>`;
-  $('modeB').onclick = () => { swing = false; calRun = null; try { localStorage.setItem('sportSwing', '0'); } catch (e) {} turnView(view); };
-  $('calSkip').onclick = () => { bcal = { def: 1 }; calRun = null; try { localStorage.setItem('sportBowlCal', JSON.stringify(bcal)); } catch (e) {} turnView(view); };
+    <div class="top"><b class="rb" style="font-size:20px">Kalibrasi sensor</b><span class="note" style="font-size:14px">Langkah ${calS.i + 1} dari 5</span></div>
+    <div style="display:flex;gap:6px;justify-content:center">${CAL_STEPS.map((_, i) => `<i style="width:22px;height:22px;border-radius:50%;border:2px solid #12233a;background:${i < calS.i ? '#2bd46b' : i === calS.i ? '#ffd23a' : 'transparent'}"></i>`).join('')}</div>
+    <b class="rb" style="font-size:26px;text-align:center">${st[1]}</b>
+    <div class="note" style="font-size:14px">${st[2]} Pegang HP seperti saat berjalan (tangan lurus ke bawah, layar menghadap paha), tahan area merah, ayun, lalu lepas. Lihat hasilnya di layar besar.</div>
+    ${calS.pend ? `<div class="row"><button class="btn ghost" id="calRedo">↺ Ulangi</button><button class="btn yel go" id="calOk">${calS.i === 4 ? 'Oke, simpan' : 'Oke, lanjut'}</button></div>` : ''}
+    <button class="btn red" id="holdBtn" style="touch-action:none">TAHAN<small style="font-size:15px" id="calMsg">${calS.pend ? 'atau tahan dan ayun lagi untuk mengulang' : 'ayun, lalu lepas'}</small></button>
+    <div class="ctrls"><button class="btn ghost" id="calQuit" style="flex:1">✕ Batal</button></div></div>`;
+  if (calS.sent !== calS.i) { calS.sent = calS.i; send({ k: 'cal', d: 'step', x: calS.i / 4 }); /* the room relay only passes x/p/a/c numbers in -2..2 */ }
+  $('calQuit').onclick = () => { calS = null; send({ k: 'cal', d: 'end' }); };
+  if ($('calRedo')) $('calRedo').onclick = () => { calS.pend = null; calView(); };
+  if ($('calOk')) $('calOk').onclick = () => {
+    calS.smp[st[0]] = calS.pend; calS.pend = null; buzz(30);
+    if (calS.i < 4) { calS.i++; calView(); return; }
+    bcal = buildCal(calS.smp); try { localStorage.setItem('sportBowlCal2', JSON.stringify(bcal)); } catch (e) {}
+    calS = null; buzz([60, 40, 60]); send({ k: 'cal', d: 'end' });
+  };
   bindSwing(true);
 }
-function calDone() {
-  const S = calRun, avg = (f) => S.reduce((t, x) => t + f(x), 0) / S.length;
-  const g = [0, 1, 2].map(i => avg(x => Math.abs(x.g[i]))), lng = g.indexOf(Math.max(...g));
-  const pk = [0, 1, 2].map(i => i === lng ? -1 : avg(x => x.pk[i])), sw = pk.indexOf(Math.max(...pk)), sd = 3 - lng - sw;
-  bcal = { ax: { lng, sw, sd }, peak: avg(x => x.peak), side0: avg(x => x.int[sd]), twist0: avg(x => x.tw[lng]) };
-  try { localStorage.setItem('sportBowlCal', JSON.stringify(bcal)); } catch (e) {}
-  calRun = null; buzz([60, 40, 60]); turnView(view);
+function calSwing(m) {
+  const st = CAL_STEPS[calS.i]; calS.pend = { peak: m.peak, pk: m.pk, int: m.int, tw: m.tw, g: m.g || [0, 0, -9.8] };
+  const C = buildCal(Object.assign({}, calS.smp, { [st[0]]: calS.pend })), r = readThrow(calS.pend, C);
+  send(Object.assign({ k: 'cal', d: 'throw' }, r)); buzz(30); calView();
 }
 let tiltX = 0, tiltSent = 0, tiltT = 0;
 function setPos(x, force) {
@@ -267,11 +311,8 @@ function bindSwing(cal) {
   const end = () => {
     if (!mot) return; const m = mot; mot = null; b.style.transform = '';
     if (m.peak < 60) { if (cal && $('calMsg')) $('calMsg').textContent = 'belum terasa ayunan, coba lagi'; return; } // no real swing
-    if (cal) { calRun.push({ peak: m.peak, pk: m.pk, int: m.int, tw: m.tw, g: m.g || [0, 0, -9.8] }); buzz(30); if (calRun.length >= 4) calDone(); else turnView(view); return; }
-    const A = ax(), c = bcal && bcal.peak ? bcal : null, sgn = hand === 'L' ? 1 : -1;
-    const p = c ? clamp(0.75 * m.peak / c.peak, 0.1, 1.1) : clamp((m.peak - 120) / 600, 0.1, 1.1);
-    const side = m.int[A.sd] - (c ? c.side0 : 0), tw = m.tw[A.lng] - (c ? c.twist0 : 0);
-    send({ k: 'throw', p, a: clamp(sgn * side / 15, -1, 1), c: clamp(tw / 250, -1, 1) }); buzz(30);
+    if (cal) { calSwing(m); return; }
+    send(Object.assign({ k: 'throw' }, readThrow(m, bcal && bcal.v === 2 ? bcal : null))); buzz(30);
   };
   b.addEventListener('pointerdown', start); b.addEventListener('pointermove', move); b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
 }

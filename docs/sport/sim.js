@@ -4,6 +4,7 @@
 (function (root) {
   const LANE_HALF = 0.53, GUTTER_X = 0.64, HEAD_Z = -18.29, ROW_DZ = 0.2639, PIN_DX = 0.3048;
   const PIT_Z = HEAD_Z - 3 * ROW_DZ - 0.75, END_Z = PIT_Z - 0.6, KICK_X = 0.86;
+  const HOOK = 0.9; // sideways m/s² of a full-spin ball in the back end
   const BALL_R = 0.108, PIN_R = 0.0605, MB = 7, MP = 1.55;
   // pin numbers 1..10 in standard order: row, offset in pin widths
   const LAYOUT = [[1, 0, 0], [2, 1, -0.5], [3, 1, 0.5], [4, 2, -1], [5, 2, 0], [6, 2, 1], [7, 3, -1.5], [8, 3, -0.5], [9, 3, 0.5], [10, 3, 1.5]];
@@ -42,11 +43,18 @@
   function step(ball, pins, dt, random) {
     const ev = [];
     if (!ball.done) {
-      // hook: spin turns into sideways acceleration once the ball leaves the oiled front part
+      // hook like a real ball: it skids straight on the oiled front part, grips the dry back end and breaks
+      // sharply (the breakpoint), then rolls out into the pins with a softer finish. Slower balls spend
+      // longer on the dry boards, so they hook more; friction on the dry part also costs a little speed.
       const zz = -ball.z;
-      if (!ball.gutter && zz > 5.5 && ball.z > HEAD_Z + 0.5) {
-        const k = Math.min(1, (zz - 5.5) / 6);
-        ball.vx += ball.s * 0.5 * k * dt;
+      if (!ball.gutter && ball.s && ball.z > HEAD_Z + 0.3) {
+        let k;
+        if (zz < 6.5) k = 0.06 * zz / 6.5;                          // skid
+        else if (zz < 13.5) { const u = (zz - 6.5) / 7; k = 0.06 + 0.94 * u * u; } // breakpoint builds
+        else k = 1 - 0.45 * Math.min(1, (zz - 13.5) / 4);           // roll phase
+        const sp = Math.hypot(ball.vx, ball.vz), slow = Math.min(1.15, Math.max(0.85, 8 / Math.max(3, sp)));
+        ball.vx += ball.s * HOOK * k * slow * dt;
+        if (zz > 6.5) { const f = 1 - 0.035 * Math.abs(ball.s) * k * dt; ball.vz *= f; }
       }
       if (ball.guide && !ball.gutter && ball.tx != null && ball.z > HEAD_Z + 1) { ball.vx += (ball.tx - ball.x) * 0.9 * dt; }
       ball.x += ball.vx * dt; ball.z += ball.vz * dt; ball.roll += Math.hypot(ball.vx, ball.vz) * dt / ball.r;

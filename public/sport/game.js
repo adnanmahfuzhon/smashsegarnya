@@ -161,6 +161,7 @@
   $('howBtn').onclick = () => $('how').classList.remove('hide'); $('howClose').onclick = () => $('how').classList.add('hide');
 
   function showHub() {
+    calBox(false); cal = null;
     if (netRole >= 0 || NETB.live) NETB.close(); netRole = -1; onlState('off'); onlMsg('');
     mode = 'hub'; game = null; $('menu').classList.remove('hide'); $('hud').classList.add('hide'); $('ov').classList.add('hide'); $('cut').classList.add('hide'); $('menuBtn').classList.add('hide');
     B.clearFx(); B.showAim(null, false); B.setViewShift(innerWidth > 820 ? 0.2 : 0); applyBg(); demo.reset(); renderHub();
@@ -178,6 +179,41 @@
       if (this.after > 3) this.reset();
     }
   };
+
+  /* ---------- sensor calibration (bowling): the phone leads 5 steps, the lane shows each throw as it was read ---------- */
+  let cal = null;
+  const CAL_STEPS = [['Lempar LURUS', 'Ayun biasa, arahkan bola lurus ke tengah pin.'], ['Lempar ke KANAN', 'Ayun biasa, arahkan tanganmu ke kanan.'], ['Lempar ke KIRI', 'Ayun biasa, arahkan tanganmu ke kiri.'], ['Ayunan PELAN', 'Ayun selembut mungkin.'], ['Ayunan CEPAT', 'Ayun sekencang yang masih nyaman.']];
+  function calBox(on, h) {
+    let el = $('calBox');
+    if (!el) { el = document.createElement('div'); el.id = 'calBox'; el.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:30;background:#fff;border:4px solid #12233a;border-radius:24px;padding:14px 26px;text-align:center;box-shadow:0 8px 0 #12233a;font:700 18px/1.35 inherit;color:#12233a;max-width:min(760px,92vw)'; document.body.appendChild(el); }
+    el.style.display = on ? '' : 'none'; if (h != null) el.innerHTML = h;
+  }
+  function calStart(slot) {
+    mode = 'cal'; cal = { slot, ball: null, pins: S.newRack([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), after: 0, random: S.rng(7), step: 0, label: '' };
+    $('menu').classList.add('hide'); $('tbg').classList.add('off'); tennisBg(null); B.setTheme(hub.th.bowling); B.setViewShift(0);
+    B.clearFx(); B.rack(cal.pins); B.setFruit(FRUIT_OF[slot] || 'jeruk'); B.placeBall(0, 0, 0, S.BALL_R * VIS, 0); B.setCam(0, 0.85, 2.6, 0, 0, -9, true);
+    calMsg({ k: 'cal', d: 'step', x: 0 }); sfx.pop(); pushViews();
+  }
+  function calMsg(d) {
+    if (d.d === 'step') {
+      const i = clamp(Math.round((+d.x || 0) * 4), 0, 4), st = CAL_STEPS[i]; cal.step = i;
+      calBox(true, `<div style="font-size:14px;letter-spacing:.08em;color:#19b6c9">KALIBRASI SENSOR · P${cal.slot} · LANGKAH ${i + 1} DARI 5</div><div style="font-size:34px;font-weight:900;margin:4px 0">${st[0]}</div><div style="font-size:16px;font-weight:600">${st[1]} Pegang HP seperti saat berjalan, tahan area merah di HP, ayun, lalu lepas. Bola di sini meluncur sesuai bacaan sensor.</div>`);
+      cal.ball = null; cal.pins = S.newRack([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); B.rack(cal.pins); B.placeBall(0, 0, 0, S.BALL_R * VIS, 0); B.setCam(0, 0.85, 2.6, 0, 0, -9);
+    }
+    if (d.d === 'throw') { // preview the throw exactly as the phone read it
+      cal.pins = S.newRack([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); B.rack(cal.pins);
+      cal.ball = S.newBall({ x: 0, a: clamp(+d.a || 0, -1, 1) * 0.06, v: 4.6 + clamp(+d.p || 0, 0, 1.15) * 5, s: clamp(+d.c || 0, -1, 1) }); cal.after = 0; sfx.roll();
+    }
+  }
+  function calUpdate(dt) {
+    if (!cal) return; const b = cal.ball;
+    if (!b) { B.setCam(0, 0.85, 2.6, 0, 0, -9); return; }
+    for (let i = 0; i < 4; i++) S.step(b, cal.pins, dt / 4, cal.random);
+    if (!b.done) { B.placeBall(b.x, b.gutter ? -0.09 : 0, b.z, b.r * VIS, b.roll); B.dropTrail(b.x, b.z + b.r, 0xffa53a); } else B.hideBall();
+    B.setCam(b.done ? 0 : b.x * 0.5, b.z > -12 ? 0.8 : 1.0, Math.max(b.z + 2.2, -12.6), b.done ? 0 : b.x * 0.4, 0.15, Math.max(b.z - 6, S.HEAD_Z - 0.4));
+    B.syncPins(); if (b.done || b.z < S.HEAD_Z - 0.5) cal.after += dt;
+    if (cal.after > 2.2) { cal.ball = null; cal.pins = S.newRack([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); B.rack(cal.pins); B.clearFx(); B.placeBall(0, 0, 0, S.BALL_R * VIS, 0); }
+  }
 
   /* ---------- game ---------- */
   let game = null;
@@ -383,8 +419,9 @@
       const sp = sport(), two = hub.step === 2;
       const items = two ? sp.themes.map((t) => ({ name: t.name, sub: sp.game, img: t.img })) : SPORTS.filter((x) => !x.soon).map((x) => ({ name: x.name, sub: x.game, img: x.img, isNew: x.isNew }));
       const sel = two ? sp.themes.findIndex((t) => t.k === hub.th[sp.k]) : SPORTS.filter((x) => !x.soon).indexOf(sp);
-      return { t: 'v', v: 'hub', step: hub.step, sport: sp.name, items, sel, pick: s === 1, base: new URL('.', location.href).href };
+      return { t: 'v', v: 'hub', step: hub.step, sport: sp.name, items, sel, pick: s === 1, bowl: sp.k === 'bowling', base: new URL('.', location.href).href };
     }
+    if (mode === 'cal') return cal && cal.slot === s ? { t: 'v', v: 'cal' } : { t: 'v', v: 'wait', calib: cal && cal.slot };
     if (!game) return { t: 'v', v: 'hub' };
     const pi = game.players.findIndex((p) => p.slot === s), me = game.players[pi];
     const sc = game.players.map((p) => ({ name: p.name, key: p.key, total: S.score(p.rolls, FRAMES).total }));
@@ -396,6 +433,7 @@
   function onPhone(slot, d) {
     if (d.k === 'emo') { emote(slot, d.e | 0); return; }
     if (d.k === 'hello') { toPhone(slot, viewFor(slot)); return; }
+    if (d.k === 'cal') { if (d.d === 'start' && mode === 'hub') calStart(slot); else if (d.d === 'end' && mode === 'cal' && cal && cal.slot === slot) showHub(); else if (mode === 'cal' && cal && cal.slot === slot) calMsg(d); return; }
     if (mode === 'hub') {
       if (slot !== 1) return;
       if (d.k === 'nav') { if (d.d === 'l') hubMove(-1); else if (d.d === 'r') hubMove(1); else if (d.d === 'ok') hubOk(false); else if (d.d === 'two') hubOk(true); else if (d.d === 'back') hubBack(); }
@@ -470,6 +508,7 @@
   /* ---------- main loop ---------- */
   function update(dt) {
     if (mode === 'hub') { if (sport().k !== 'tenis') demo.update(dt); return; }
+    if (mode === 'cal') { calUpdate(dt); return; }
     if (!game) return;
     if (game.guest) { guestUpdate(dt); return; }
     const p = curP();
