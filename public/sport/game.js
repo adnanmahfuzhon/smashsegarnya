@@ -46,7 +46,10 @@
   const MUS_FB = { 'bowl-arena': 'home', 'bowl-beach': 'beach', 'bowl-city': 'home', 'row-kebun': 'home', 'row-pantai': 'beach', 'row-kota': 'home', beach: 'home' };
   const MUS_ALL = ['home', 'bowl-arena', 'bowl-beach', 'bowl-city', 'row-kebun', 'row-pantai', 'row-kota', 'beach'], MUS_VOL = 0.45;
   const tracks = {}; let musKey = null, musUnlocked = false;
-  function musTrack(k) { if (tracks[k] !== undefined) return tracks[k]; const a = new Audio('audio/' + k + '.mp3'); a.loop = true; a.preload = 'auto'; a.volume = 0; a._v = 0; a.addEventListener('error', () => { tracks[k] = null; if (musKey === k) musKey = null; }); tracks[k] = a; return a; }
+  const musFail = {};
+  function musTrack(k) { if (tracks[k] !== undefined) return tracks[k]; const a = new Audio('audio/' + k + '.mp3'); a.loop = true; a.preload = 'auto'; a.volume = 0; a._v = 0;
+    // a missing file (or unsupported) falls back for good; a network hiccup is retried a few times
+    a.addEventListener('error', () => { const net = a.error && a.error.code === 2 && (musFail[k] = (musFail[k] || 0) + 1) <= 3; a.removeAttribute('src'); tracks[k] = net ? undefined : null; if (musKey === k) musKey = null; }); tracks[k] = a; return a; }
   function musPick(k) { let n = 0; while (k && musTrack(k) === null && n++ < 4) k = MUS_FB[k]; return k && tracks[k] ? k : null; }
   function musWant() {
     if (mode === 'game' || mode === 'cal') return 'bowl-' + (B.theme || hub.th.bowling);
