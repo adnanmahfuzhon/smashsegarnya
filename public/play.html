@@ -161,6 +161,9 @@ body.motion #emoWrap{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:
 @keyframes recB{50%{opacity:.15}}
 .recbtn.okf{background:radial-gradient(circle at 35% 25%,#7cf0a6,#1fbf5a 62%)}
 #calib .calfig{width:min(240px,64vw)}
+body.calmode #calFig,body.calmode .calhow,body.calmode #calP,body.calmode #calib .meter{display:none}
+body.calmode #calA{font-size:64px;line-height:1}
+body.calmode #calT{font-size:30px}
 #calib .panel{gap:8px}
 #calib h2{font-size:24px}
 #calib .dots i{width:20px;height:20px}
@@ -215,6 +218,7 @@ body.motion #emoWrap{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:
     <p class="calhow">HP tegak, layar menghadap kamu. Jempol menahan tombol merah selama mengayun, gerakan lain tidak direkam.</p>
     <p class="muted" id="calP">Tahan tombol, ayun sekali, lepas. Hasilnya langsung terlihat di layar besar.</p>
     <div class="dots" id="calDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <button class="btn" type="button" id="calGo" hidden style="width:100%">Mulai kalibrasi</button>
     <div class="err" id="calErr"></div>
     <div id="calAsk" style="display:none;gap:8px;width:100%"><button class="btn ghost" type="button" id="calRedo" style="flex:1">↺ Ulangi</button><button class="btn" type="button" id="calOk" style="flex:1.4">Oke, lanjut</button></div>
     <div class="meter"><b id="meter"></b></div>
@@ -286,7 +290,8 @@ function connect() {
       $('recon').hidden = true; $('done').hidden = true;
       { const lab = /^pemain \d$/i.test(m.name || '') ? 'PEMAIN ' + slot : 'P' + slot + ' · ' + m.name; for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = lab; }
       if (ready) { sendWS({ t: 'ready', sensor: sensorOn, mode }); show('ctrl'); }
-      else if (!again) show('sensor');
+      else if (!again && q.get('cal') !== '1') show('sensor');
+      if (calib) sendWS({ t: 'cal', a: 'step', i: calib.step }); // calibration started before the link was up
       wake();
     }
     if (m.t === 'error') {
@@ -325,7 +330,7 @@ $('again').onclick = () => { $('done').hidden = true; wantSlot = 0; $('jbtn').di
 if (code && store.get('ssTok_' + code)) wantJoin = true;
 if (wantJoin && /[?&]h=1\b/.test(location.search)) { // from the Sport Segar hub: show the picker now, the link finishes in the background
   const s0 = Number(store.get('ssSlot_' + code)) || wantSlot; if (s0) { slot = s0; setColor(s0); for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = 'PEMAIN ' + s0; }
-  show('sensor');
+  if (q.get('cal') === '1') setTimeout(calGate, 0); else show('sensor');
 }
 connect();
 setInterval(() => { if (joined) sendWS({ t: 'ping', ts: performance.now() }); }, 2000);
@@ -523,18 +528,18 @@ function buildCal(S) {
   dirCal = prev; return bad ? { bad } : { cal };
 }
 const CAL_STEPS = [
-  { key: 'U', fig: 'U', t: 'Kalibrasi 1/6 · LOB', p: 'Ayun dari BAWAH ke ATAS seperti melambungkan bola.', a: '↑' },
-  { key: 'D', fig: 'D', t: 'Kalibrasi 2/6 · SMASH', p: 'Ayun dari ATAS ke BAWAH seperti smash.', a: '↓' },
-  { key: 'R', fig: 'R', t: 'Kalibrasi 3/6 · KIRI → KANAN', p: 'Ayun dari KIRI ke KANAN.', a: '⟶' },
-  { key: 'L', fig: 'L', t: 'Kalibrasi 4/6 · KANAN → KIRI', p: 'Ayun dari KANAN ke KIRI.', a: '⟵' },
-  { key: 'slow', fig: 'any', t: 'Kalibrasi 5/6 · AYUN PELAN', p: 'Ayunan biasa tapi pelan, seperti pukulan lembut.', a: '' },
-  { key: 'fast', fig: 'any', t: 'Kalibrasi 6/6 · AYUN CEPAT', p: 'Ayunan biasa sekencang yang masih nyaman.', a: '' },
+  { key: 'U', fig: 'U', t: 'Lob', p: '', a: '↑' },
+  { key: 'D', fig: 'D', t: 'Smash', p: '', a: '↓' },
+  { key: 'R', fig: 'R', t: 'Kiri → Kanan', p: '', a: '⟶' },
+  { key: 'L', fig: 'L', t: 'Kanan → Kiri', p: '', a: '⟵' },
+  { key: 'slow', fig: 'any', t: 'Ayun pelan', p: '', a: '🐢' },
+  { key: 'fast', fig: 'any', t: 'Ayun cepat', p: '', a: '⚡' },
 ];
 const CAL_NAME = { R: 'kiri ke kanan', L: 'kanan ke kiri', U: 'bawah ke atas (lob)', D: 'atas ke bawah (smash)' };
 function calAsk(on) { $('calAsk').style.display = on ? 'flex' : 'none'; $('calOk').textContent = calib && calib.step === CAL_STEPS.length - 1 ? 'Oke, selesai' : 'Oke, lanjut'; }
 function calStep(i) {
   calib.step = i; calib.pend = null; const st = CAL_STEPS[i];
-  $('calT').textContent = calib.redo ? 'Ulangi: ' + (CAL_NAME[st.key] || st.t) : st.t; $('calP').textContent = st.p + ' Tahan tombol, ayun sekali, lepas. Hasilnya terlihat di layar besar.'; $('calA').textContent = st.a; $('calA').hidden = !st.a;
+  $('calT').textContent = (i + 1) + '/6 · ' + st.t; $('calA').textContent = st.a; $('calA').hidden = false; $('recS').textContent = 'Tahan, ayun, lepas'; $('calGo').hidden = true; $('recBtn').hidden = false;
   [...$('calDots').children].forEach((d, k) => d.classList.toggle('on', k < i));
   $('calFig').setAttribute('class', 'calfig k-' + st.fig); calAsk(false);
   sendWS({ t: 'cal', a: 'step', i });
@@ -567,13 +572,15 @@ function calFinish() {
   const S = calib.S, f = {}; for (const k of DIRS) f[k] = [S[k].f];
   const res = buildCal(f);
   if (res.bad) {
-    $('calErr').textContent = 'Ayunan ' + CAL_NAME[res.bad] + ' masih mirip arah lain. Ulangi dengan ayunan lebih tegas.'; vib([80, 60, 80]);
+    $('calErr').textContent = 'Arah ' + CAL_NAME[res.bad] + ' belum jelas, ulangi lebih tegas.'; vib([80, 60, 80]);
     calib.redo = true; delete S[res.bad]; calStep(CAL_STEPS.findIndex(x => x.key === res.bad)); return;
   }
   const slowR = S.slow.rot, fastR = Math.max(S.fast.rot, slowR * 1.2);
   const c = { dir: res.cal, slowR, fastR, thR: Math.max(CFG.minRot, slowR * 0.6), thA: Math.max(CFG.minAcc, S.slow.acc * 0.5) };
   lstore.set('ssCal4', JSON.stringify(c)); CAL4 = c; useCal4(c);
-  $('calErr').textContent = ''; calib = null; vib([60, 40, 60]); sendWS({ t: 'cal', a: 'end' }); setTimeout(finishSetup, 300);
+  $('calErr').textContent = ''; calib = null; vib([60, 40, 60]); sendWS({ t: 'cal', a: 'end' });
+  if (CALMODE) { calDone(); return; }
+  setTimeout(finishSetup, 300);
 }
 /* hold-to-record: the swing is taken only from what happened while the button was held */
 let rec = null;
@@ -606,8 +613,21 @@ $('recBtn').addEventListener('pointerdown', recStart);
 $('recBtn').addEventListener('pointerup', e => recEnd(e, false));
 $('recBtn').addEventListener('pointercancel', e => recEnd(e, true));
 $('recBtn').addEventListener('contextmenu', e => e.preventDefault());
+/* calibration-only visit (Sport Segar menu -> "Kalibrasi sensor tenis"): big screen shows the court, phone stays simple */
+const CALMODE = q.get('cal') === '1';
+function calGate() {
+  document.body.classList.add('calmode'); show('calib'); $('calT').textContent = 'Kalibrasi sensor tenis'; $('calA').hidden = true; $('calDots').style.visibility = 'hidden';
+  $('recBtn').hidden = true; $('calGo').hidden = false; $('skipCal').textContent = '✕ Batal'; calAsk(false);
+}
+function calDone(cancel) { $('calT').textContent = cancel ? 'Dibatalkan' : 'Kalibrasi tersimpan ✓'; $('calA').hidden = true; $('recBtn').hidden = true; calAsk(false); $('skipCal').hidden = true; $('calDots').style.visibility = 'hidden'; }
+$('calGo').onclick = async () => {
+  $('calErr').textContent = '';
+  try { if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function' && (await DeviceMotionEvent.requestPermission()) !== 'granted') { $('calErr').textContent = 'Izin sensor ditolak.'; return; } } catch (e) { $('calErr').textContent = 'Izin sensor gagal.'; return; }
+  addEventListener('devicemotion', onMotion);
+  setTimeout(() => { if (!gotData) { $('calErr').textContent = 'Sensor tidak terbaca di HP ini.'; return; } sensorOn = true; mode = 'motion'; $('calDots').style.visibility = ''; startCalib(); }, 900);
+};
 function startCalib() { calib = { step: 0, S: {}, pend: null, redo: false }; $('calErr').textContent = ''; calStep(0); show('calib'); }
-$('calRedo').onclick = () => { if (!calib) return; calib.pend = null; calAsk(false); $('recS').textContent = 'Tahan tombol pakai jempol, ayun sekali, lalu lepas'; };
+$('calRedo').onclick = () => { if (!calib) return; calib.pend = null; calAsk(false); $('recS').textContent = 'Tahan, ayun, lepas'; };
 $('calOk').onclick = () => {
   if (!calib || !calib.pend) return; const st = CAL_STEPS[calib.step]; calib.S[st.key] = calib.pend; calib.pend = null; vib(30);
   if (calib.redo || calib.step + 1 >= CAL_STEPS.length) { if (CAL_STEPS.every(x => calib.S[x.key])) { calFinish(); return; } calib.redo = false; }
@@ -619,7 +639,7 @@ function endSwing(w) {
     const S = Object.assign({}, calib.S, { [st.key]: w }), fs = {}; for (const k of DIRS) if (S[k]) fs[k] = S[k].f;
     const r = readSwing(w, partialDir(fs)), pc = PC; PC = partialPow(S); const sp = powerOf(w); PC = pc;
     sendWS({ t: 'cal', a: 'shot', i: calib.step, s: +sp.toFixed(2), k: r.k, d: typeof r.d === 'number' ? +r.d.toFixed(2) : null });
-    $('recS').textContent = 'Lihat layar besar. Pilih Oke kalau sudah pas, atau Ulangi.'; calAsk(true);
+    $('recS').textContent = 'Lihat layar besar'; calAsk(true);
     return;
   }
   if (!ready || $('ctrl').hidden) return;
@@ -638,7 +658,7 @@ $('sensBtn').onclick = async () => { lstore.set('ssPick', 'sensor');
   addEventListener('devicemotion', onMotion);
   setTimeout(() => {
     if (!gotData) { $('serr').textContent = 'Sensor tidak terbaca di HP ini. Pilih Kontroler.'; return; }
-    sensorOn = true; mode = 'motion'; startCalib();
+    sensorOn = true; mode = 'motion'; if (!useCal4(CAL4)) { dirCal = DEF_CAL; PC = null; } finishSetup();
   }, 900);
 };
 /* ===== emote ===== */
@@ -657,7 +677,7 @@ $('sensBtn').onclick = async () => { lstore.set('ssPick', 'sensor');
   $('hpExit').onclick = () => { sendWS({ t: 'hold', a: 'exit' }); $('holdP').hidden = true; };
 }
 $('pickPad').onclick = () => { sensorOn = false; mode = 'pad'; lstore.set('ssPick', 'pad'); try { goFull(); } catch (e) {} finishSetup(); };
-$('skipCal').onclick = () => { rec = null; if (!useCal4(CAL4)) { dirCal = DEF_CAL; PC = null; } calib = null; sendWS({ t: 'cal', a: 'end' }); finishSetup(); };
+$('skipCal').onclick = () => { rec = null; if (CALMODE) { calib = null; sendWS({ t: 'cal', a: 'end' }); calDone(true); return; } if (!useCal4(CAL4)) { dirCal = DEF_CAL; PC = null; } calib = null; sendWS({ t: 'cal', a: 'end' }); finishSetup(); };
 function finishSetup() {
   ready = true; show('ctrl'); document.body.classList.toggle('motion', mode === 'motion'); document.body.classList.toggle('pad', mode !== 'motion'); document.body.classList.add('inctrl');
   $('ctrlHint').textContent = mode === 'motion' ? (dirCal ? (dirCal.def ? 'Pakai arah bawaan · ' : '') + 'Karakter lari sendiri · ayun kiri→kanan = bola ke kanan, kanan→kiri = ke kiri, bawah→atas = lob, atas→bawah = smash' : 'Karakter lari sendiri · arah bola dari timing (lewati kalibrasi arah)') + ' · putar pergelangan = topspin/backspin' : 'Tahan lebih lama = pukulan lebih kencang · sentil ke atas = lurus, serong = kiri/kanan, ke bawah = lob';

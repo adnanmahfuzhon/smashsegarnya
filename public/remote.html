@@ -134,20 +134,22 @@ function render(m) {
   if (m.v === 'hub') {
     const it = (m.items || [])[m.sel] || {}, base = m.base || '';
     const card = `<div class="sel card"><div class="im" style="background-image:url(${esc(base + (it.img || ''))})">${it.isNew ? '<span class="new">BARU!</span>' : ''}</div><h3>${esc(it.name)}</h3><p>${esc(it.sub)}</p></div><div class="dots">${(m.items || []).map((_, i) => `<i class="${i === m.sel ? 'on' : ''}"></i>`).join('')}</div>`;
-    const calBtn = m.bowl ? `<button class="btn ghost" id="calGo" style="font-size:15px">🎯 Kalibrasi sensor bowling${bcal && bcal.v === 2 ? ' · ✓ sudah' : ''}</button>` : '';
+    let tcal = false; try { tcal = !!localStorage.getItem('ssCal4'); } catch (e) {}
+    const calBtn = m.bowl ? `<button class="btn ghost" id="calGo" style="font-size:15px">🎯 Kalibrasi sensor bowling${bcal && bcal.v === 2 ? ' · ✓ sudah' : ''}</button>` : m.ten ? `<button class="btn ghost" id="calTen" style="font-size:15px">🎯 Kalibrasi sensor tenis${tcal ? ' · ✓ sudah' : ''}</button>` : '';
     if (m.pick) {
       V.innerHTML = `<div class="note">${m.step === 2 ? 'Pilih arena ' + esc(m.sport) : 'Pilih olahraga'}</div>${card}
         <div class="nav"><button class="btn ghost arr" data-n="l">◀</button><button class="btn yel go" data-n="ok">${m.step === 2 ? 'MAIN' : 'PILIH'}</button><button class="btn ghost arr" data-n="r">▶</button></div>
         ${m.step === 2 ? `<div class="row"><button class="btn ghost" data-n="back">← Ganti olahraga</button><button class="btn" data-n="two">2 PEMAIN</button></div>` : ''}${calBtn}`;
       V.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { send({ k: 'nav', d: b.dataset.n }); buzz(12); });
     } else { V.innerHTML = `<div class="note">P1 sedang memilih ${m.step === 2 ? 'arena' : 'olahraga'}…</div>${card}${calBtn}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); }
+    if ($('calTen')) $('calTen').onclick = async () => { await askMotion(); send({ k: 'cal', d: 'tenis' }); buzz(15); };
     if ($('calGo')) $('calGo').onclick = async () => { await askMotion(); calS = null; send({ k: 'cal', d: 'start' }); buzz(15); };
     return;
   }
   if (m.v === 'tennis') {
     V.innerHTML = `<div class="card panel"><h2 class="rb" style="margin:0">Tenis dimulai!</h2><div class="note">HP-mu sedang berubah jadi raket…</div></div>`;
     if (ws) { ws.onclose = null; }
-    setTimeout(() => { location.href = (window.SS_P2P ? 'play.html' : '/play') + '?r=' + code + '&h=1'; }, 150);
+    setTimeout(() => { location.href = (window.SS_P2P ? 'play.html' : '/play') + '?r=' + code + '&h=1' + (m.cal ? '&cal=1' : ''); }, 150);
     return;
   }
   if (m.v === 'wait') { V.innerHTML = `<div class="note">${m.calib ? 'P' + m.calib + ' sedang kalibrasi sensor…' : m.rolling ? 'Bola sedang menggelinding…' : 'Giliran ' + esc(m.cur) + ' · Frame ' + m.frame}</div>${scoreHTML(m.sc)}<div class="note">Kirim emote ke layar besar</div>${emoHTML()}`; bindEmo(); return; }

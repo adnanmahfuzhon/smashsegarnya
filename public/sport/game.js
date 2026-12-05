@@ -147,11 +147,11 @@
     store.set('bowlTheme', hub.th.bowling);
     startGame(two ? 2 : (online(2) ? 2 : 1));
   }
-  function goTennis(kind, code) {
+  function goTennis(kind, code, calSlot) {
     store.set('ssTheme', hub.th.tenis);
     const ph = [1, 2].filter(online).join('');
-    for (const s of [1, 2]) if (online(s)) toPhone(s, { t: 'v', v: 'tennis' });
-    const url = TENNIS_URL + '?sport=' + kind + (ph ? '&p=' + ph : '') + (code ? '&c=' + code : '');
+    for (const s of [1, 2]) if (online(s)) toPhone(s, { t: 'v', v: 'tennis', cal: s === calSlot ? 1 : 0 });
+    const url = TENNIS_URL + '?sport=' + kind + (ph ? '&p=' + ph : '') + (code ? '&c=' + code : '') + (calSlot ? '&cs=' + calSlot : '');
     setTimeout(() => { location.href = url; }, ph ? 300 : 0);
   }
   function qrShow(on) { if (on) { $('qrBigImg').src = $('qr1').src; $('qrBigCode').textContent = $('code').textContent; $('qrBigHost').textContent = $('joinhost').textContent; } $('qrBig').classList.toggle('hide', !on); }
@@ -419,7 +419,7 @@
       const sp = sport(), two = hub.step === 2;
       const items = two ? sp.themes.map((t) => ({ name: t.name, sub: sp.game, img: t.img })) : SPORTS.filter((x) => !x.soon).map((x) => ({ name: x.name, sub: x.game, img: x.img, isNew: x.isNew }));
       const sel = two ? sp.themes.findIndex((t) => t.k === hub.th[sp.k]) : SPORTS.filter((x) => !x.soon).indexOf(sp);
-      return { t: 'v', v: 'hub', step: hub.step, sport: sp.name, items, sel, pick: s === 1, bowl: sp.k === 'bowling', base: new URL('.', location.href).href };
+      return { t: 'v', v: 'hub', step: hub.step, sport: sp.name, items, sel, pick: s === 1, bowl: sp.k === 'bowling', ten: sp.k === 'tenis', base: new URL('.', location.href).href };
     }
     if (mode === 'cal') return cal && cal.slot === s ? { t: 'v', v: 'cal' } : { t: 'v', v: 'wait', calib: cal && cal.slot };
     if (!game) return { t: 'v', v: 'hub' };
@@ -433,6 +433,7 @@
   function onPhone(slot, d) {
     if (d.k === 'emo') { emote(slot, d.e | 0); return; }
     if (d.k === 'hello') { toPhone(slot, viewFor(slot)); return; }
+    if (d.k === 'cal' && d.d === 'tenis') { if (mode === 'hub') goTennis('cal', '', slot); return; }
     if (d.k === 'cal') { if (d.d === 'start' && mode === 'hub') calStart(slot); else if (d.d === 'end' && mode === 'cal' && cal && cal.slot === slot) showHub(); else if (mode === 'cal' && cal && cal.slot === slot) calMsg(d); return; }
     if (mode === 'hub') {
       if (slot !== 1) return;

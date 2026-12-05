@@ -1005,23 +1005,24 @@ const touchV={x:0,z:0};
 
 /* ---------- sensor calibration court: the phone leads 6 steps, each swing is played here as it was read ---------- */
 let CAL=null;
-const TCAL=[['LOB','Ayun dari bawah ke atas, seperti melambungkan bola'],['SMASH','Ayun dari atas ke bawah'],['KIRI → KANAN','Ayun dari kiri ke kanan'],['KANAN → KIRI','Ayun dari kanan ke kiri'],['AYUN PELAN','Ayunan biasa tapi pelan'],['AYUN CEPAT','Ayunan biasa sekencang yang nyaman']];
+const TCAL=[['LOB','↑'],['SMASH','↓'],['KIRI → KANAN','⟶'],['KANAN → KIRI','⟵'],['AYUN PELAN','🐢'],['AYUN CEPAT','⚡']];
+const calHead=(n,t,ic)=>`<div style="font-size:13px;letter-spacing:.12em;color:#19b6c9">KALIBRASI TENIS · ${n}</div><div class="rb" style="font-size:34px;margin:2px 0;display:flex;gap:12px;align-items:center;justify-content:center"><span>${ic}</span><span>${t}</span><span id="calRes" style="font-size:18px;padding:4px 12px;border-radius:999px;display:none"></span></div>`;
 function calBox(on,h){let el=$('calBox');if(!el){el=document.createElement('div');el.id='calBox';el.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:40;background:#fff;border:4px solid #12233a;border-radius:24px;padding:12px 26px;text-align:center;box-shadow:0 8px 0 #12233a;color:#12233a;max-width:min(760px,92vw);font-weight:700';document.body.appendChild(el)}el.style.display=on?'':'none';if(h!=null)el.innerHTML=h}
 function calPose(){players.forEach(q=>{q.pos.set(0,0,q.side*11.2);q.vel.set(0,0,0);q.swingT=-1});const p=CAL.p;
   B.pos.set(p.pos.x+0.55,1.0,p.pos.z-p.side*0.45);B.vel.set(0,0,0);B.inPlay=false;B.held=false;B.netted=false;marker.material.opacity=0;CAL.fly=false;CAL.t=0}
 function calOn(slot,i){if(mode!=='demo')return;i=clamp(i|0,0,5);
   if(!CAL){CAL={slot,p:players[slot-1],menu:!$('menu').classList.contains('hide'),go:!$('sportGo').classList.contains('hide')};$('menu').classList.add('hide');$('sportGo').classList.add('hide');state='cal'}
   if(CAL.slot!==slot)return;CAL.i=i;calPose();
-  calBox(true,`<div style="font-size:14px;letter-spacing:.08em;color:#19b6c9">KALIBRASI SENSOR TENIS · P${slot} · LANGKAH ${i+1} DARI 6</div><div class="rb" style="font-size:34px;margin:2px 0">${TCAL[i][0]}</div><div style="font-size:16px;font-weight:600">${TCAL[i][1]}. Tahan tombol di HP, ayun, lalu lepas. Bola di sini dipukul sesuai bacaan sensor.</div><div id="calRes" style="font-size:20px;margin-top:6px;min-height:26px"></div>`)}
+  calBox(true,calHead((i+1)+'/6',TCAL[i][0],TCAL[i][1]))}
 function calShot(m){calOn(m.slot,m.i);if(!CAL||CAL.slot!==m.slot)return;calPose();const p=CAL.p,c0=p.ctrl,a0=p.auto;
   p.ctrl='k1';p.auto=true;p.swStr=clamp(+m.s||1,0.3,2);p.swKind=m.k||'top';p.swDir=typeof m.d==='number'?m.d:null;p.swingT=0;p.swingDir=1;
   B.inPlay=true;B.last=p.i;B.bounces=0;B.power=false;setFruit(false);hitLaunch(p,false);p.ctrl=c0;p.auto=a0;
-  sfx('hit');burst(B.pos,[0xffffff,0x9fdcff,0xffe14d],14,4);CAL.fly=true;CAL.landed=false;CAL.vy=B.vel.y;const r=$('calRes');if(r)r.textContent=''}
+  sfx('hit');burst(B.pos,[0xffffff,0x9fdcff,0xffe14d],14,4);CAL.fly=true;CAL.landed=false;CAL.vy=B.vel.y;const r=$('calRes');if(r)r.style.display='none'}
 function calTick(dt){const p=CAL.p;if(p.swingT>=0){p.swingT+=dt;if(p.swingT>0.5)p.swingT=-1}
   if(!CAL.fly)return;CAL.t+=dt;
   const vy0=CAL.vy;CAL.vy=B.vel.y;if(!CAL.landed&&vy0<0&&B.vel.y>0&&B.pos.y<1.2){CAL.landed=true;const own=(B.pos.z>0?0:1)===p.i,out=Math.abs(B.pos.x)>CW+0.05||Math.abs(B.pos.z)>CL+0.05;
     const depth=Math.abs(B.pos.z).toFixed(1),side=B.pos.x*p.side>0.8?'kanan':B.pos.x*p.side<-0.8?'kiri':'tengah';
-    const t=own?(B.netted?'❌ Kena net':'❌ Tidak sampai net'):out?'⚠️ Keluar lapangan':`✅ Masuk · ${side} · ${depth} m dari net`;const r=$('calRes');if(r)r.textContent=t}
+    const t=own?'NET':out?'KELUAR':'MASUK '+depth+' m';const r=$('calRes');if(r){r.textContent=t;r.style.display='';r.style.background=own||out?'#ff3b5c':'#1fbf5a';r.style.color='#fff'}}
   if(CAL.t>3)calPose()}
 function calOff(){if(!CAL)return;const c=CAL;CAL=null;calBox(false);if(c.menu)$('menu').classList.remove('hide');if(c.go&&SPW)$('sportGo').classList.remove('hide');B.inPlay=false;resetPoint()}
 
@@ -1073,6 +1074,7 @@ try{code=sessionStorage.getItem('ssCode')}catch(e){}
 const SPQ=new URLSearchParams(location.search),BGM=SPQ.has('bg'),SPORT=BGM?null:SPQ.get('sport'),HUB_URL=window.SS_P2P?'index.html':'/';let SPW=null;
 function toHub(){if(NET)netClose();SPW=null;location.href=HUB_URL}
 function sportBoot(){document.body.classList.add('sportin');
+  if(SPORT==='cal'){$('menu').classList.add('hide');calBox(true,calHead('HP','Siapkan HP','📱'));return}
   if(['match','host','join'].includes(SPORT)){onlMsg('');onlState('pick');if(SPORT==='match')onlineMatch();else if(SPORT==='host')onlineHost();else{$('onlCode').value=(SPQ.get('c')||'').toUpperCase();onlineJoin()}return}
   const m=SPORT==='2p'?'2p':'cpu',had=(SPQ.get('p')||'').split('').map(Number).filter(s=>s===1||s===2),need=m==='cpu'?had.filter(s=>s===1):had;
   if(!need.length){initAudio();startMode(m);return}
@@ -1094,7 +1096,7 @@ function connect(){ws=new (window.SSWebSocket||WebSocket)((location.protocol==='
     if(m.t==='players'){for(const s of[1,2]){phones[s]=m.players[s];if(!phones[s])remote[s]={x:0,z:0,ready:false}}if(CAL&&!phoneOn(CAL.slot))calOff();onPlayers()}
     if(m.t==='joined'){remote[m.slot].ready=false;sendPhones()}
     if(m.t==='in'){remote[m.slot].x=m.x;remote[m.slot].z=m.z}
-    if(m.t==='cal'){if(mode==='demo'&&!GUEST()){if(m.a==='end')calOff();else if(m.a==='shot')calShot(m);else calOn(m.slot,m.i)}}
+    if(m.t==='cal'){if(mode==='demo'&&!GUEST()){if(m.a==='end'){calOff();if(SPORT==='cal')setTimeout(toHub,900)}else if(m.a==='shot')calShot(m);else calOn(m.slot,m.i)}}
     if(m.t==='ready'){if(mode!=='demo')usedPh[m.slot]=true;remote[m.slot].ready=true;remote[m.slot].auto=m.mode==='motion';onPlayers()}
     if(m.t==='emote'){const p=slotP(m.slot);if(p&&p.ctrl!=='cpu'){if(GUEST())netSend({t:'emote',e:m.e});else emote(p,m.e)}}
     if(m.t==='hold'){if(m.a==='exit')holdExit();else holdWait()}
