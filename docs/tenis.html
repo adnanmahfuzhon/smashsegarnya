@@ -376,6 +376,7 @@ body.phone.isfs #fsTop{display:none}
 
 <script>window.SS_P2P="host"</script><script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script src="p2p.js"></script>
 <script src="vendor/three.min.js"></script>
+<script src="sport/presence.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1466,7 +1467,7 @@ function animBonus(T,dt){bonuses.forEach(b=>{if(!b.active)return;b.g.position.y=
 function boot(){setMusic(musOn);document.getElementById('musBtn').onclick=e=>{e.stopPropagation();initAudio();setMusic(!musOn)};addEventListener('keydown',initAudio);makeTextures();buildBonus();buildBoards();grab(ENV.stadium,buildStands);buildDecor();buildThemes();startMode('demo');
   /* ?bg=1: only the demo match, used as the moving tennis background of the Sport Segar home (no room, no menu, no sound) */
   if(BGM){document.body.classList.add('bgonly');if(SPQ.get('th'))setTheme(SPQ.get('th'));addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&typeof e.data.ssTheme==='string')setTheme(e.data.ssTheme)})}
-  else{connect();if(SPORT)sportBoot()}requestAnimationFrame(frame)}
+  else{connect();if(SPORT)sportBoot()}if(window.SSPresence&&!BGM&&SPORT!=='cal')SSPresence.set('tenis');requestAnimationFrame(frame)}
 const fontReady=document.fonts&&document.fonts.load?Promise.race([Promise.all([document.fonts.load('italic 800 60px Rubik'),document.fonts.load('700 20px Fredoka')]),new Promise(r=>setTimeout(r,1500))]):Promise.resolve();
 fontReady.then(boot,boot);
 }

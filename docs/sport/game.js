@@ -108,6 +108,9 @@
 
   /* ---------- home menu ---------- */
   function sport() { return SPORTS[hub.sel]; }
+  /* how many screens are on this sport right now (and how many are searching for an opponent) */
+  let presC = null; const presTxt = () => { const el = $('onlN'); if (el) el.textContent = window.SSPresence ? sport().name + ' · ' + SSPresence.text(presC) : ''; };
+  if (window.SSPresence) SSPresence.on((c) => { presC = c; presTxt(); });
   function renderHub() {
     const sp = sport(), two = hub.step === 2;
     $('step2').classList.toggle('hide', !two); $('mside').classList.toggle('two', two); $('mgrid1').classList.toggle('hide', two); $('mgrid2').classList.toggle('hide', !two); $('go2pSub').textContent = sp.k === 'tenis' ? 'Layar kiri-kanan · tekan 2' : 'Bergantian di lorong yang sama · tekan 2';
@@ -121,6 +124,7 @@
     $('goSub').textContent = sp.soon ? 'Segera hadir' : two ? 'Lawan komputer · ' + th.name + ' · tekan Enter' : sp.name.charAt(0) + sp.name.slice(1).toLowerCase() + ' · ' + sp.game + ' · tekan Enter';
     $('ctagB').textContent = sp.tag || 'SEGERA HADIR'; $('ctagB').style.background = sp.col || '#8aa0b3';
     $('ctagS').textContent = two && th ? sp.step + ' ' + th.name : sp.info || 'Olahraga baru sedang disiapkan';
+    if (window.SSPresence) { SSPresence.set(sp.soon ? null : sp.k); presTxt(); }
     pushViews();
   }
   function applyBg() {
