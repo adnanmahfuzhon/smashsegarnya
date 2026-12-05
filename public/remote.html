@@ -91,8 +91,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const q = new URLSearchParams(location.search);
 $('jcode').value = (q.get('c') || '').toUpperCase();
 try { $('jname').value = localStorage.getItem('sportName') || ''; } catch (e) {}
-let ws = null, slot = 0, token = null, code = null, view = null, swing = false;
-try { token = sessionStorage.getItem('sportTok'); swing = localStorage.getItem('sportSwing') === '1'; } catch (e) {}
+let ws = null, slot = 0, token = null, code = null, view = null, swing = false, hand = 'R';
+try { token = sessionStorage.getItem('sportTok'); swing = localStorage.getItem('sportSwing') === '1'; hand = localStorage.getItem('sportHand') === 'L' ? 'L' : 'R'; } catch (e) {}
 const send = (d) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'b', d })); };
 const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
@@ -163,12 +163,16 @@ function turnView(m) {
   V.style.alignContent = 'stretch';
   V.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px;width:100%;height:100%">
     <div class="top"><b class="rb" style="font-size:20px">Giliranmu!</b><span class="note" style="font-size:14px">Frame ${m.frame} · Lemparan ${m.ball}</span></div>
-    ${swing ? `<div class="note" id="tiltNote" style="font-size:14px">↔ Miringkan HP ke kiri/kanan untuk menggeser bola</div><div id="tiltBar" style="position:relative;height:14px;border-radius:7px;background:rgba(18,35,58,.15)"><i id="tiltDot" style="position:absolute;top:-3px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${f[1]};border:2px solid #12233a"></i></div><button class="btn red" id="holdBtn">TAHAN<small style="font-size:15px">ayunkan HP, lalu lepas</small></button>` : `<div id="pad"><span class="pins">▲ ▲ ▲ ▲  PIN</span><svg id="trail"></svg><div class="tip">Geser bola ke kiri/kanan,<br>lalu usap ke atas!</div><div id="ballEl"></div></div>`}
+    ${swing ? `<div id="grip" style="display:flex;gap:10px;align-items:center"><svg viewBox="0 0 60 70" width="54" height="62" aria-hidden="true" style="flex:none${hand === 'L' ? ';transform:scaleX(-1)' : ''}"><circle cx="22" cy="9" r="7" fill="#12233a"/><path d="M22 16v26M22 42l-8 24M22 42l8 24M22 22l12 18" stroke="#12233a" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="31" y="38" width="9" height="17" rx="2" fill="#0a7cff" stroke="#12233a" stroke-width="2"/><path d="M50 58q8-14 2-30" stroke="#ff3b5c" stroke-width="3" fill="none" stroke-dasharray="4 3"/><path d="M48 30l4-4 3 6" fill="#ff3b5c"/></svg><div class="note" id="tiltNote" style="font-size:13px;text-align:left;flex:1">Genggam HP seperti saat berjalan: tangan lurus ke bawah, layar menghadap paha, ujung atas HP ke bawah.<br>↔ Putar pergelangan pelan ke kiri/kanan untuk menggeser bola.</div><div style="display:flex;flex-direction:column;gap:4px;flex:none"><button class="btn ghost" id="handR" style="padding:6px 10px;font-size:14px;${hand === 'R' ? 'outline:3px solid #12233a' : 'opacity:.6'}">Kanan</button><button class="btn ghost" id="handL" style="padding:6px 10px;font-size:14px;${hand === 'L' ? 'outline:3px solid #12233a' : 'opacity:.6'}">Kiri</button></div></div><div id="tiltBar" style="position:relative;height:14px;border-radius:7px;background:rgba(18,35,58,.15)"><i id="tiltDot" style="position:absolute;top:-3px;left:${50 + tiltX * 45}%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:${f[1]};border:2px solid #12233a"></i></div><button class="btn red" id="holdBtn">TAHAN<small style="font-size:15px">ayun tangan ke depan seperti melempar bola bowling, lalu lepas</small></button>` : `<div id="pad"><span class="pins">▲ ▲ ▲ ▲  PIN</span><svg id="trail"></svg><div class="tip">Geser bola ke kiri/kanan,<br>lalu usap ke atas!</div><div id="ballEl"></div></div>`}
     <div class="ctrls"><button class="btn ghost" id="modeB">${swing ? '👆 Usap' : '📱 Ayun'}</button><button class="btn ghost ${m.skill ? 'has' : ''} ${m.armed ? 'arm' : ''}" id="skillB" style="flex:1">${m.skill ? (m.armed ? 'SKILL AKTIF: ' : 'PAKAI ') + esc(m.skill) : 'Skill: kena Botol Rasa dulu'}</button></div></div>`;
   $('ballEl') && ($('ballEl').style.background = `radial-gradient(circle at 35% 30%,${f[0]},${f[1]} 55%,${f[2]})`);
   $('modeB').onclick = async () => { swing = !swing; try { localStorage.setItem('sportSwing', swing ? '1' : '0'); } catch (e) {} if (swing) await askMotion(); turnView(view); };
   $('skillB').onclick = () => { if (m.skill) { send({ k: 'skill' }); buzz(20); } };
-  if (swing) bindSwing(); else bindPad();
+  if (swing) {
+    const setHand = (h) => { hand = h; try { localStorage.setItem('sportHand', h); } catch (e) {} turnView(view); };
+    $('handR').onclick = () => setHand('R'); $('handL').onclick = () => setHand('L');
+    bindSwing();
+  } else bindPad();
 }
 function bindPad() {
   const pad = $('pad'), ball = $('ballEl'); let pts = null, bx = 0.5;
@@ -198,34 +202,36 @@ async function askMotion() {
   try { if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch (e) {}
   try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (e) {}
 }
-/* swing: hold the button, swing the phone forward like an underhand bowl, release.
-   power = peak rotation speed, direction = sideways turn during the swing, curve = wrist twist at the end */
+/* sensor mode, "walking grip": phone upright in the hand, arm hanging down, screen facing the thigh, top of the phone pointing down.
+   Device axes then are: z (alpha) = sideways through the body -> the underhand pendulum swing (power),
+   x (beta) = forward (right hand) / backward (left hand) -> arm moving out/in from the body (direction),
+   y (gamma) = along the arm, pointing down -> wrist turn (position before the throw, curve at release).
+   + gamma = clockwise seen from above for either hand, so position and curve need no flip; only direction does. */
 let mot = null;
-/* sensor mode: tilting the phone left/right moves the ball before the throw (relative to how it was held when the turn began) */
-let tilt0 = null, tiltX = 0, tiltSent = 0, tiltT = 0;
-addEventListener('deviceorientation', (e) => {
-  if (!swing || mot || !$('holdBtn') || !view || view.v !== 'turn' || e.beta == null) return;
-  const ang = ((screen.orientation && screen.orientation.angle) != null ? screen.orientation.angle : (window.orientation || 0)) % 360;
-  const roll = ang === 90 ? e.beta : (ang === 270 || ang === -90) ? -e.beta : ang === 180 ? -e.gamma : e.gamma;
-  if (tilt0 == null) tilt0 = roll;
-  let d = roll - tilt0; if (d > 180) d -= 360; if (d < -180) d += 360;
-  tiltX = clamp(d / 20, -1, 1);
+const TILT_MAX = 20; // degrees of wrist turn for the ball to reach the lane edge
+let tilt0 = null, tiltX = 0, tiltSent = 0, tiltT = 0, tiltA = 0;
+addEventListener('devicemotion', (e) => {
+  const r = e.rotationRate || {}, ra = r.alpha || 0, rb = r.beta || 0, rg = r.gamma || 0;
+  const dt = Math.min(0.05, e.interval > 1 ? e.interval / 1000 : (e.interval || 0.016));
+  if (mot) {
+    mot.peak = Math.max(mot.peak, Math.hypot(ra, rb, rg));
+    mot.side += rb * dt; mot.twist = mot.twist * 0.8 + rg * 0.2; return;
+  }
+  if (!swing || !$('holdBtn') || !view || view.v !== 'turn') return;
+  if (tilt0 == null) { tilt0 = 1; tiltA = 0; }
+  if (Math.abs(rg) > 3) tiltA = clamp(tiltA + rg * dt, -TILT_MAX, TILT_MAX); // clamped, so drift cannot pile up past the edge
+  tiltX = tiltA / TILT_MAX;
   const dot = $('tiltDot'); if (dot) dot.style.left = (50 + tiltX * 45) + '%';
   const now = performance.now();
   if (now - tiltT > 60 && Math.abs(tiltX - tiltSent) > 0.02) { tiltT = now; tiltSent = tiltX; send({ k: 'pos', x: tiltX }); }
 });
-addEventListener('devicemotion', (e) => {
-  if (!mot) return; const r = e.rotationRate || {}, a = Math.abs(r.alpha || 0), b = Math.abs(r.beta || 0), g = Math.abs(r.gamma || 0);
-  const mag = Math.hypot(a, b, g); mot.peak = Math.max(mot.peak, mag); const dt = e.interval > 1 ? e.interval / 1000 : (e.interval || 0.016);
-  mot.yaw += (r.alpha || 0) * Math.min(0.05, dt); mot.twist = mot.twist * 0.8 + (r.gamma || 0) * 0.2;
-});
 function bindSwing() {
   const b = $('holdBtn');
-  const start = (e) => { e.preventDefault(); mot = { peak: 0, yaw: 0, twist: 0 }; b.style.transform = 'scale(.96)'; buzz(10); };
+  const start = (e) => { e.preventDefault(); mot = { peak: 0, side: 0, twist: 0 }; b.style.transform = 'scale(.96)'; buzz(10); };
   const end = () => {
     if (!mot) return; const m = mot; mot = null; b.style.transform = '';
     if (m.peak < 60) return; // no real swing
-    send({ k: 'throw', p: clamp((m.peak - 120) / 600, 0.1, 1.1), a: clamp(-m.yaw / 25, -1, 1), c: clamp(m.twist / 250, -1, 1) }); buzz(30);
+    send({ k: 'throw', p: clamp((m.peak - 120) / 600, 0.1, 1.1), a: clamp((hand === 'L' ? m.side : -m.side) / 15, -1, 1), c: clamp(m.twist / 250, -1, 1) }); buzz(30);
   };
   b.addEventListener('pointerdown', start); b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('pointerleave', end);
 }
