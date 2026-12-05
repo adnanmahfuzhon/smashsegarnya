@@ -16,11 +16,13 @@
       themes: [{ k: 'stadium', name: 'Stadion', img: 'img/tenis-th-stadium.jpg', bg: 'img/tenis-bg-stadium.jpg' }, { k: 'beach', name: 'Pantai', img: 'img/tenis-th-beach.jpg', bg: 'img/tenis-bg-beach.jpg' }, { k: 'city', name: 'Tengah Kota', img: 'img/tenis-th-city.jpg', bg: 'img/tenis-bg-city.jpg' }] },
     { k: 'bowling', name: 'BOWLING', game: 'Strike Segar', img: 'img/bowl-card.jpg', tag: 'STRIKE SEGAR!', col: '#ff5a1f', info: 'Bowling · 1–2 pemain · 5 frame', step: 'Lorong', isNew: 1,
       themes: [{ k: 'arena', name: 'Arena Segar', img: 'img/bowl-th-arena.jpg' }, { k: 'beach', name: 'Pantai', img: 'img/bowl-th-beach.jpg' }, { k: 'city', name: 'Atap Kota', img: 'img/bowl-th-city.jpg' }] },
-    { k: 'soon', name: 'SEGERA', game: 'Olahraga baru', soon: 1 }
+    { k: 'dayung', name: 'DAYUNG', game: 'Dayung Segar', img: 'img/row-card.jpg', tag: 'DAYUNG SEGAR!', col: '#19b6c9', info: 'Balap kayak · 1–2 pemain · 1 menit', step: 'Lintasan', isNew: 1,
+      themes: [{ k: 'kebun', name: 'Kebun Buah', img: 'img/row-th-kebun.jpg', lvl: 'Mudah' }, { k: 'pantai', name: 'Pantai Tropis', img: 'img/row-th-pantai.jpg', lvl: 'Sedang' }, { k: 'kota', name: 'Kanal Kota', img: 'img/row-th-kota.jpg', lvl: 'Sulit' }] }
   ];
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const hub = { step: 1, sel: store.get('sportSel', 'bowling') === 'tenis' ? 0 : 1, th: { tenis: store.get('ssTheme', 'stadium'), bowling: store.get('bowlTheme', 'arena') } };
-  let mode = 'hub'; // 'hub' | 'game'
+  const hub = { step: 1, sel: Math.max(0, SPORTS.findIndex((x) => x.k === store.get('sportSel', 'bowling') && !x.soon)), th: { tenis: store.get('ssTheme', 'stadium'), bowling: store.get('bowlTheme', 'arena'), dayung: store.get('rowTheme', 'kebun') } };
+  if (!['kebun', 'pantai', 'kota'].includes(hub.th.dayung)) hub.th.dayung = 'kebun';
+  let mode = 'hub'; // 'hub' | 'game' | 'cal' (bowling) | 'row' | 'rowcal' (Dayung Segar)
 
   /* ---------- mascot svg (water drop) ---------- */
   const DROPCOL = { 1: ['#8fd3ff', '#0a7cff'], 2: ['#ffc19e', '#ff5a1f'], cpu: ['#b6ffc0', '#1fbf5a'] };
@@ -60,6 +62,7 @@
   };
   const sfx0 = Object.assign({}, sfx);
   for (const k of Object.keys(sfx)) sfx[k] = (...a) => { sfx0[k](...a); nfx('sfx', k, a); };
+  const audio = { tone, noise: (d, f, v, t) => noise(d, f, v, t) };
   function setMusic(on) { musicOn = on; store.set('sportMusic', on ? '1' : '0'); $('musBtn').textContent = on ? '🔊 Musik' : '🔇 Musik'; if (on) music.play().catch(() => {}); else music.pause(); }
   $('musBtn').onclick = () => setMusic(!musicOn); setMusic(musicOn);
   function fullscreen() { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => {})).call(d.documentElement); else (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
@@ -113,10 +116,10 @@
   if (window.SSPresence) SSPresence.on((c) => { presC = c; presTxt(); });
   function renderHub() {
     const sp = sport(), two = hub.step === 2;
-    $('step2').classList.toggle('hide', !two); $('mside').classList.toggle('two', two); $('mgrid1').classList.toggle('hide', two); $('mgrid2').classList.toggle('hide', !two); $('go2pSub').textContent = sp.k === 'tenis' ? 'Layar kiri-kanan · tekan 2' : 'Bergantian di lorong yang sama · tekan 2';
+    $('step2').classList.toggle('hide', !two); $('mside').classList.toggle('two', two); $('mgrid1').classList.toggle('hide', two); $('mgrid2').classList.toggle('hide', !two); $('go2pSub').textContent = sp.k === 'bowling' ? 'Bergantian di lorong yang sama · tekan 2' : 'Layar kiri-kanan · tekan 2'; howFor(sp.k);
     $('clbl').textContent = two ? 'PILIH ' + sp.step.toUpperCase() : 'PILIH OLAHRAGA';
     $('s2name').textContent = sp.name; $('s2lbl').textContent = '2 ' + sp.step;
-    const items = two ? sp.themes.map((t) => ({ k: t.k, name: t.name.toUpperCase(), sub: sp.game, img: t.img, on: hub.th[sp.k] === t.k }))
+    const items = two ? sp.themes.map((t) => ({ k: t.k, name: t.name.toUpperCase(), sub: t.lvl ? sp.game + ' · ' + t.lvl : sp.game, img: t.img, on: hub.th[sp.k] === t.k }))
       : SPORTS.map((s, i) => ({ k: s.k, name: s.name, sub: s.game, img: s.img, on: i === hub.sel, soon: s.soon, isNew: s.isNew }));
     $('cards').innerHTML = items.map((it, i) => `<button class="sc${it.on ? ' on' : ''}${it.soon ? ' soon' : ''}" type="button" data-i="${i}">${it.soon ? '<span class="im"><span>?</span></span>' : `<span class="im" style="background-image:url(${it.img})"></span>`}${it.isNew ? '<span class="new">BARU!</span>' : ''}<b>${it.name}<small>${it.sub}</small></b></button>`).join('');
     $('cards').querySelectorAll('.sc').forEach((b) => { b.onclick = () => { const i = +b.dataset.i; if (two) { hub.th[sp.k] = sp.themes[i].k; applyBg(); renderHub(); } else if (!SPORTS[i].soon) { hub.sel = i; store.set('sportSel', SPORTS[i].k); applyBg(); renderHub(); } }; });
@@ -129,6 +132,9 @@
   }
   function applyBg() {
     const sp = sport();
+    $('c').classList.toggle('hide', sp.k === 'dayung');
+    if (sp.k === 'dayung') { $('tbg').classList.add('off'); tennisBg(null); RG.startDemo(); return; }
+    if (RG.mode === 'demo') RG.stop();
     if (sp.k === 'tenis') { const t = sp.themes.find((x) => x.k === hub.th.tenis) || sp.themes[0]; $('tbg').style.backgroundImage = `url(${t.bg})`; $('tbg').classList.remove('off'); tennisBg(t.k); }
     else { $('tbg').classList.add('off'); tennisBg(null); const t = hub.th.bowling; if (B.theme !== t) { B.setTheme(t); demo.reset(); } }
   }
@@ -148,6 +154,7 @@
     const sp = sport(); if (sp.soon) return;
     if (hub.step === 1) { hub.step = 2; sfx.pop(); renderHub(); return; }
     if (sp.k === 'tenis') { goTennis(two ? '2p' : 'cpu'); return; }
+    if (sp.k === 'dayung') { store.set('rowTheme', hub.th.dayung); $('menu').classList.add('hide'); onlState('off'); $('menuBtn').classList.remove('hide'); RG.start(two || online(2) ? 2 : 1); return; }
     store.set('bowlTheme', hub.th.bowling);
     startGame(two ? 2 : (online(2) ? 2 : 1));
   }
@@ -165,7 +172,7 @@
   $('howBtn').onclick = () => $('how').classList.remove('hide'); $('howClose').onclick = () => $('how').classList.add('hide');
 
   function showHub() {
-    calBox(false); cal = null;
+    calBox(false); cal = null; if (mode === 'row' || mode === 'rowcal') RG.stop(); $('ov').classList.remove('rowov'); $('emoWrap').classList.add('hide');
     if (netRole >= 0 || NETB.live) NETB.close(); netRole = -1; onlState('off'); onlMsg('');
     mode = 'hub'; game = null; $('menu').classList.remove('hide'); $('hud').classList.add('hide'); $('ov').classList.add('hide'); $('cut').classList.add('hide'); $('menuBtn').classList.add('hide');
     B.clearFx(); B.showAim(null, false); B.setViewShift(innerWidth > 820 ? 0.2 : 0); applyBg(); demo.reset(); renderHub();
@@ -298,6 +305,7 @@
     sfx.roll(); renderCard(); updateHint(); pushViews();
   }
   function endThrow() {
+    if (!game) return;
     const p = curP(), knocked = game.pins.filter((q) => q.down).length, before = game.standing.slice();
     game.standing = game.pins.filter((q) => !q.down).map((q) => q.n);
     const posBefore = S.position(p.rolls, FRAMES);
@@ -397,11 +405,13 @@
     return game.state === 'aim' && mine(c) ? other || null : other || (mine(c) ? c : null);
   }
   function emoUI() {
+    if (mode === 'row' || mode === 'rowcal') { RG.emoUI(); return; }
     const w = emoWho(), show = mode === 'game' && game && game.state !== 'over' && !!w && !(game.state === 'aim' && w === curP());
     $('emoWrap').classList.toggle('hide', !show); if (!show) { $('emoFan').classList.add('hide'); $('emoBtn').classList.remove('on'); }
   }
   $('emoBtn').onclick = () => { const f = $('emoFan'); f.classList.toggle('hide'); $('emoBtn').classList.toggle('on', !f.classList.contains('hide')); };
   $('emoFan').querySelectorAll('[data-se]').forEach((b) => b.onclick = () => {
+    if (mode === 'row') { RG.sendEmo(+b.dataset.se); $('emoFan').classList.add('hide'); $('emoBtn').classList.remove('on'); return; }
     const p = emoWho(); if (!p) return; const e = +b.dataset.se;
     emote(p.key === 2 ? 2 : 1, e, p.name); if (game.online) NETB.send({ e: 'fx', f: 'emo', a: [p.key === 2 ? 2 : 1, e, p.name] });
     $('emoFan').classList.add('hide'); $('emoBtn').classList.remove('on');
@@ -409,7 +419,7 @@
   function useSkill() { if (!game || game.state !== 'aim') return; const p = curP(); if (!p.skill) return;
     if (game.guest) { if (game.cur === 1) NETB.send({ t: 'skill' }); return; } p.armed = !p.armed; if (p.armed) sfx.skill(); B.placeBall(game.posX, 0, 0, vr(p), 0); renderCard(); pushViews(); }
   $('skBtn').onclick = useSkill;
-  $('menuBtn').onclick = () => { if (mode === 'game') showHub(); };
+  $('menuBtn').onclick = () => { if (mode === 'game' || mode === 'row' || mode === 'rowcal') showHub(); };
   const mine = (p) => !!p && !p.cpu && !p.net;
 
   /* ---------- phones ---------- */
@@ -423,8 +433,9 @@
       const sp = sport(), two = hub.step === 2;
       const items = two ? sp.themes.map((t) => ({ name: t.name, sub: sp.game, img: t.img })) : SPORTS.filter((x) => !x.soon).map((x) => ({ name: x.name, sub: x.game, img: x.img, isNew: x.isNew }));
       const sel = two ? sp.themes.findIndex((t) => t.k === hub.th[sp.k]) : SPORTS.filter((x) => !x.soon).indexOf(sp);
-      return { t: 'v', v: 'hub', step: hub.step, sport: sp.name, items, sel, pick: s === 1, bowl: sp.k === 'bowling', ten: sp.k === 'tenis', base: new URL('.', location.href).href };
+      return { t: 'v', v: 'hub', step: hub.step, sport: sp.name, items, sel, pick: s === 1, bowl: sp.k === 'bowling', ten: sp.k === 'tenis', row: sp.k === 'dayung', base: new URL('.', location.href).href };
     }
+    if (mode === 'row' || mode === 'rowcal') return RG.viewFor(s);
     if (mode === 'cal') return cal && cal.slot === s ? { t: 'v', v: 'cal' } : { t: 'v', v: 'wait', calib: cal && cal.slot };
     if (!game) return { t: 'v', v: 'hub' };
     const pi = game.players.findIndex((p) => p.slot === s), me = game.players[pi];
@@ -435,6 +446,8 @@
     return { t: 'v', v: 'wait', cur: cur.name, frame: pos.frame + 1, me: me ? me.name : '', sc, rolling: game.state === 'roll' };
   }
   function onPhone(slot, d) {
+    if (mode === 'row' || mode === 'rowcal') { RG.onPhone(slot, d); return; }
+    if (d.k === 'cal' && d.d === 'row') { if (mode === 'hub') RG.calStart(slot); return; }
     if (d.k === 'emo') { emote(slot, d.e | 0); return; }
     if (d.k === 'hello') { toPhone(slot, viewFor(slot)); return; }
     if (d.k === 'cal' && d.d === 'tenis') { if (mode === 'hub') goTennis('cal', '', slot); return; }
@@ -499,6 +512,7 @@
       return;
     }
     if (e.code === 'Escape') { showHub(); return; }
+    if (mode === 'row' || mode === 'rowcal') { if (RG.key(e, true)) e.preventDefault(); return; }
     if (!game) return;
     if (game.state === 'over' && (e.code === 'Enter' || e.code === 'Space')) { playAgain(); return; }
     if (game.state !== 'aim' || !mine(curP())) return;
@@ -512,7 +526,7 @@
 
   /* ---------- main loop ---------- */
   function update(dt) {
-    if (mode === 'hub') { if (sport().k !== 'tenis') demo.update(dt); return; }
+    if (mode === 'hub') { if (sport().k === 'bowling') demo.update(dt); return; }
     if (mode === 'cal') { calUpdate(dt); return; }
     if (!game) return;
     if (game.guest) { guestUpdate(dt); return; }
@@ -570,7 +584,7 @@
   const myName = () => (online(1) ? players[1].name : '');
   function onlMsg(h) { $('onlMsg').innerHTML = h || ''; $('onlMsg').classList.toggle('hide', !h); }
   function onlState(st) { $('onl').classList.toggle('hide', st === 'off'); $('mside').classList.toggle('onlon', st !== 'off'); $('onl').classList.toggle('wait', st === 'wait'); $('onlCancel').classList.toggle('hide', st !== 'wait'); }
-  function onlBack() { NETB.close(); netRole = -1; onlMsg(''); onlState('off'); }
+  function onlBack() { NETB.close(); RG.netClose(); netRole = -1; onlMsg(''); onlState('off'); }
   const NETB = window.SOnline('sportsegar-bowl-v1-', {
     msg(h, w) { onlState(w ? 'wait' : 'pick'); onlMsg(h); },
     fail(h) { netRole = -1; onlState('pick'); onlMsg('<span class="bad">' + h + '</span>'); },
@@ -585,11 +599,12 @@
   function onlGo(kind) {
     const code = ($('onlCode').value || '').toUpperCase().replace(/[^A-Z]/g, ''); $('onlCode').value = code;
     if (sport().k === 'tenis') { if (kind === 'join' && code.length !== 4) { onlMsg('<span class="bad">Masukkan 4 huruf kode room dari temanmu.</span>'); return; } goTennis(kind, kind === 'join' ? code : ''); return; }
+    if (sport().k === 'dayung') { RG.goOnline(kind, code); return; }
     store.set('bowlTheme', hub.th.bowling); oppName = ''; gotHi = false;
     if (kind === 'match') NETB.match(); else if (kind === 'host') NETB.host(); else NETB.join(code);
   }
   $('goOnl').onclick = () => { onlMsg(''); $('onlTitle').textContent = 'ONLINE · ' + sport().name; onlState('pick'); };
-  $('onlBack').onclick = onlBack; $('onlCancel').onclick = () => { NETB.close(); netRole = -1; onlMsg(''); onlState('pick'); };
+  $('onlBack').onclick = onlBack; $('onlCancel').onclick = () => { NETB.close(); RG.netClose(); netRole = -1; onlMsg(''); onlState('pick'); };
   $('onlMatch').onclick = () => onlGo('match'); $('onlHost').onclick = () => onlGo('host'); $('onlJoin').onclick = () => onlGo('join');
   $('onlCode').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') onlGo('join'); });
   function hostTryStart() { if (netRole === 0 && NETB.live && gotHi && !(game && game.online)) startGame(2, true); }
@@ -690,10 +705,35 @@
     game.posX = x; doThrow(v, a, s);
   }
 
+  /* ---------- Dayung Segar (rowgame.js) ---------- */
+  const HOW0 = $('how').innerHTML, HOWSUB0 = $('howBtn').querySelector('span').textContent;
+  const HOW_ROW = `<h2 class="rb">Cara main dayung</h2>
+    <p><b>Dayung bergantian KIRI–KANAN</b> untuk maju. Ritme yang pas (tidak terlalu cepat, tidak terlalu lambat) menambah combo dan kecepatan.</p>
+    <p><b>Belok / hindari batu:</b> dayung <b>dua kali di sisi yang sama</b>. Dua kali kiri = kayak bergeser ke kanan, dua kali kanan = bergeser ke kiri.</p>
+    <p><b>HP sebagai stik:</b> mode <b>Tombol</b> (tekan KIRI / KANAN), atau mode <b>Sensor</b>: pegang HP mendatar dengan dua tangan seperti gagang dayung, lalu celupkan ujung kiri / kanan. Kalibrasi dulu lewat tombol "Kalibrasi sensor dayung" di HP.</p>
+    <p><b>Tanpa HP:</b> ketuk sisi kiri / kanan layarmu, atau keyboard: P1 <b>A / D</b>, P2 <b>← / →</b>.</p>
+    <p><b>Botol Segar</b> = boost kecil, <b>Botol Rasa</b> pink = boost besar, <b>5 buah</b> = TENAGA SEGAR. Tabrak batu = melambat dan ritme putus. Balapan sekitar 1 menit.</p>
+    <button class="x" type="button" id="howClose">Tutup</button>`;
+  let howK = '';
+  function howFor(k) {
+    const r = k === 'dayung' ? 'row' : 'b'; if (r === howK) return; howK = r;
+    $('how').innerHTML = r === 'row' ? HOW_ROW : HOW0; $('howBtn').querySelector('span').textContent = r === 'row' ? 'Kontrol dayung' : HOWSUB0;
+    $('howClose').onclick = () => $('how').classList.add('hide');
+  }
+  const RG = window.RowGame.setup({
+    $, esc, hub, store, dropSVG, players, sfx0, audio, online, toPhone, pushViews, showHub, onlState, onlMsg,
+    setMode(m) { mode = m; game = null; $('menu').classList.add('hide'); onlState('off'); $('tbg').classList.add('off'); tennisBg(null); $('hud').classList.add('hide'); $('menuBtn').classList.remove('hide'); $('c').classList.add('hide'); $('qrBig').classList.add('hide'); }
+  });
+
   let lastT = performance.now();
-  function loop(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; update(dt); if (!(mode === 'hub' && sport().k === 'tenis' && $('tfr').classList.contains('on'))) B.frame(now); requestAnimationFrame(loop); }
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const row = mode === 'row' || mode === 'rowcal' || (mode === 'hub' && sport().k === 'dayung');
+    if (row) RG.frame(dt); else { update(dt); if (!(mode === 'hub' && sport().k === 'tenis' && $('tfr').classList.contains('on'))) B.frame(now); }
+    requestAnimationFrame(loop);
+  }
 
   // boot
   connect(); showHub(); requestAnimationFrame(loop);
-  window.__sport = { get game() { return game; }, hub, doThrow, startGame, showHub, hubOk, hubMove };
+  window.__sport = { get game() { return game; }, hub, doThrow, startGame, showHub, hubOk, hubMove, RG };
 })();

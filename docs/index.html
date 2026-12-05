@@ -243,10 +243,92 @@ body.phone #cut .who{font-size:18px;padding:2px 16px}body.phone #cut svg.m{width
 body.phone #qrBig .big img{width:min(60vh,70vw);height:min(60vh,70vw)}body.phone #qrBig .qcard{padding:10px 14px;gap:6px}body.phone #qrBig h2{font-size:18px}body.phone #qrBig p{font-size:12px}
 
 @media(max-width:760px){.sb .fr{width:34px;height:34px}.sb .fr.last{width:48px}.sb .fr .tt{font-size:12px}.sb .tot{width:40px;height:34px;line-height:34px;font-size:17px}.sb .nm{font-size:13px;max-width:70px}.tmr{top:auto;bottom:96px}.tmr .ring{width:64px;height:64px}.pmap{display:none}.hint{display:none}.pcard{padding:4px 10px 4px 4px}.pcard .av,.pcard .sk{width:46px;height:46px}}
+
+/* ===== Dayung Segar (kayak race): own canvas #c2 and HUD #rhud drawn on a 1920x1080 design size, scaled by rowgame.js ===== */
+#c2{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#rhud{position:fixed;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:4;font-family:"Plus Jakarta Sans",sans-serif;color:var(--ink)}
+#rhud .rh{position:absolute;top:0;bottom:0;overflow:hidden}
+#rhud .pos{position:absolute;left:18px;top:16px;display:flex;align-items:center;gap:10px}
+#rhud .rh.r .pos{left:auto;right:18px;flex-direction:row-reverse;text-align:right}#rhud .rh.r .pos .gap{margin-left:auto}
+#rhud .pos .c{width:96px;height:96px;border-radius:50%;background:#fff;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);display:grid;place-items:center;position:relative}
+#rhud .pos .c b{font:italic 800 62px Rubik,sans-serif;line-height:1;margin-top:-4px}
+#rhud .pos .c sub{position:absolute;right:13px;bottom:16px;font:italic 800 18px Rubik,sans-serif;color:#6b7f95}
+#rhud .pos .tag{font:italic 800 22px Rubik,sans-serif;color:#fff;border-radius:12px;padding:4px 14px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);white-space:nowrap}
+#rhud .pos .gap{display:block;font:700 15px "Plus Jakarta Sans",sans-serif;color:#fff;background:var(--navy);border-radius:999px;padding:3px 12px;margin-top:6px;width:max-content}
+#rhud .rtmr{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:16px;padding:6px 18px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25);z-index:3}
+#rhud .rtmr.r{left:auto;right:24px;transform:none;top:96px}
+#rhud .rtmr small{display:block;font:italic 800 12px Rubik,sans-serif;color:#9fdcff;letter-spacing:1px}
+#rhud .rtmr b{font:italic 800 34px Rubik,sans-serif;letter-spacing:1px}
+#rhud .strip{position:absolute;top:0;bottom:0;background:linear-gradient(#f4fbff,#dff2ff);border-left:4px solid var(--ink);border-right:4px solid var(--ink);display:flex;justify-content:center}
+#rhud .bot{position:absolute;left:18px;right:18px;bottom:18px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+#rhud .rhy{background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:10px 14px;display:grid;gap:8px;min-width:0;flex:1;max-width:420px}
+#rhud .rhy .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#rhud .rhy .rlbl{font:italic 800 14px Rubik,sans-serif;color:#6b7f95;letter-spacing:1px}
+#rhud .combo{font:italic 800 20px Rubik,sans-serif;background:#ffe14d;border:3px solid var(--ink);border-radius:999px;padding:0 12px;white-space:nowrap}
+#rhud .sides{display:flex;gap:8px}
+#rhud .side{flex:1;border-radius:14px;border:3px solid #c9d7e3;display:flex;align-items:center;justify-content:center;gap:8px;font:italic 800 24px Rubik,sans-serif;color:#9fb3c4;padding:6px 12px;white-space:nowrap}
+#rhud .side.on{background:var(--pc,#0a7cff);border-color:var(--ink);color:#fff;box-shadow:0 4px 0 var(--ink)}
+#rhud .beads{display:flex;gap:6px;justify-content:center}
+#rhud .beads i{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink);background:#e3ecf3}
+#rhud .beads i.g{background:#3fe07a}#rhud .beads i.o{background:#ffe14d}#rhud .beads i.r{background:#ff5b6e}#rhud .beads i.n{background:#fff;border-style:dashed;border-color:#9fb3c4}
+#rhud .spd{width:150px;height:150px;border-radius:50%;background:#fff;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);position:relative;display:grid;place-items:center;flex:none}
+#rhud .spd svg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+#rhud .spd .v{position:relative;text-align:center;margin-top:8px}#rhud .spd .v b{font:italic 800 46px Rubik,sans-serif;line-height:.9;display:block}#rhud .spd .v small{font:italic 800 14px Rubik,sans-serif;color:#6b7f95}
+#rhud .boost{display:flex;align-items:center;gap:10px;background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:8px 14px 8px 8px;flex:none}
+#rhud .boost .ic{width:70px;height:70px;border-radius:16px;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#bdf0ff,#19b6c9 75%);border:3px solid var(--ink);color:#0a7cff}
+#rhud .boost.full .ic{background:radial-gradient(circle at 35% 30%,#ffd1e2,#ff5a8a 72%);color:#ff5a8a}
+#rhud .boost .tx b{display:block;font:italic 800 18px Rubik,sans-serif}
+#rhud .boost .bar{display:flex;gap:4px;margin-top:4px}#rhud .boost .bar i{width:26px;height:14px;border-radius:5px;background:#e3ecf3;border:2px solid var(--ink)}#rhud .boost .bar i.f{background:#ff9a1f}
+#rhud .boost small{font:700 12px "Plus Jakarta Sans",sans-serif;color:#45566c}
+#rhud .rh.boosting::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,0) 0deg 5deg,rgba(255,255,255,.5) 5deg 6deg);-webkit-mask:radial-gradient(circle at 50% 52%,transparent 34%,#000 64%);mask:radial-gradient(circle at 50% 52%,transparent 34%,#000 64%);box-shadow:inset 0 0 0 10px #ff5a8a,inset 0 0 120px rgba(255,90,138,.55)}
+#rhud .rh.hurt::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 140px rgba(255,40,60,.55)}
+#rhud .tst{position:absolute;left:0;right:0;top:24%;display:grid;justify-items:center}
+#rhud .tst .rtoast{background:#fff;border:4px solid var(--ink);border-radius:18px;padding:8px 18px;font:italic 800 30px Rubik,sans-serif;box-shadow:0 6px 0 var(--ink);white-space:nowrap;text-align:center;transform:rotate(3deg)}
+#rhud .tst .rtoast small{display:block;font:700 15px "Plus Jakarta Sans",sans-serif;color:#45566c}
+#rhud .tst .rtoast.red{background:#ff5b6e;color:#fff}#rhud .tst .rtoast.red small{color:#fff}
+#rhud .rfxl{position:absolute;inset:0}
+.rcall{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-6deg);font:italic 800 110px Rubik,sans-serif;color:#ffe14d;-webkit-text-stroke:11px var(--ink);paint-order:stroke fill;text-shadow:0 9px 0 var(--ink);white-space:nowrap;text-align:center;line-height:1;z-index:5;animation:rpop .3s ease-out}
+.rcall small{display:block;font-size:.3em;color:#fff;-webkit-text-stroke:6px var(--ink);margin-top:8px}
+@keyframes rpop{from{transform:translate(-50%,-50%) rotate(-6deg) scale(.4);opacity:0}}
+#rhud .tst .rtoast{animation-name:rpop2}@keyframes rpop2{from{transform:scale(.5) rotate(3deg);opacity:0}}
+#rhud .prog{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:760px;height:64px;background:var(--navy);border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:10px 22px}
+#rhud .prog .tr{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.18);margin-top:14px}
+#rhud .prog .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#19b6c9,#8ff0ff)}
+#rhud .prog .mk{position:absolute;top:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font:italic 800 12px Rubik,sans-serif;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#rhud .prog .fl{position:absolute;right:-12px;top:-14px;font-size:30px}
+#rhud .prog .t{position:absolute;left:22px;top:4px;font:italic 800 12px Rubik,sans-serif;color:#9fdcff;letter-spacing:1px}
+#rhud .prog .t2{position:absolute;right:22px;top:4px;font:italic 800 12px Rubik,sans-serif;color:#fff;letter-spacing:1px}
+#rhud .cdw{position:absolute;inset:0}
+#rhud .cd{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:italic 800 300px Rubik,sans-serif;color:#fff;-webkit-text-stroke:16px var(--ink);paint-order:stroke fill;text-shadow:0 14px 0 var(--ink);line-height:1;z-index:5}
+#rhud .cdring{position:absolute;left:50%;top:44%;width:420px;height:420px;transform:translate(-50%,-50%);border-radius:50%;border:14px solid rgba(255,255,255,.85);box-shadow:0 0 0 6px var(--ink),inset 0 0 0 6px var(--ink);z-index:4}
+#rhud .rhint{position:absolute;left:50%;bottom:200px;transform:translateX(-50%);background:rgba(255,255,255,.96);border-radius:999px;padding:9px 22px;font-weight:700;font-size:21px;box-shadow:0 4px 0 rgba(18,35,58,.3);white-space:nowrap;z-index:4}
+#rfx{position:fixed;inset:0;pointer-events:none;z-index:6}
+#ov.rowov{background:linear-gradient(90deg,transparent 45%,rgba(8,26,52,.35));justify-items:end;padding-right:4vw}
+.rres{width:min(600px,92vw);background:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);padding:22px 24px;display:grid;gap:12px}
+.rres h2{margin:0;font:italic 800 40px Rubik,sans-serif}
+.rres .row{display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:12px;border-radius:16px;padding:8px 12px;background:#f1f7fc}
+.rres .row.w{background:#fff6c7;border:3px solid var(--ink)}
+.rres .rk{font:italic 800 34px Rubik,sans-serif;text-align:center}
+.rres .nm b{font:italic 800 24px Rubik,sans-serif;display:block}.rres .nm span{font-size:14px;font-weight:700;color:#45566c}
+.rres .tm{font:italic 800 28px Rubik,sans-serif}
+.rres .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rres .st div{background:#f1f7fc;border-radius:14px;padding:8px;text-align:center;font-size:13px;font-weight:700;color:#45566c}.rres .st b{display:block;font:italic 800 24px Rubik,sans-serif;color:var(--ink)}
+.rres .btns{display:flex;gap:10px}
+.rres .rbtn{flex:1;text-align:center;border:4px solid var(--ink);border-radius:16px;padding:10px;font:italic 800 22px Rubik,sans-serif;box-shadow:0 5px 0 var(--ink);background:#fff;cursor:pointer}
+.rres .rbtn.y{background:#ffe14d}.rres .rbtn:hover{transform:translateY(-2px)}
+#rcalBox{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:30;background:#fff;border:4px solid var(--ink);border-radius:24px;padding:12px 28px 14px;text-align:center;box-shadow:0 8px 0 var(--ink);color:var(--ink);display:grid;justify-items:center;gap:6px;min-width:min(520px,92vw)}
+#rcalBox .k{font:italic 800 14px Rubik,sans-serif;letter-spacing:.08em;color:#19b6c9}
+#rcalBox .t{font:italic 800 40px Rubik,sans-serif}
+#rcalBox .chip{position:relative;overflow:hidden;font:italic 800 26px Rubik,sans-serif;color:#fff;background:#0a7cff;border:3px solid var(--ink);border-radius:999px;padding:4px 26px 10px;min-width:220px}
+#rcalBox .chip.r{background:#ff5a1f}#rcalBox .chip.w{background:#e3ecf3;color:#6b7f95}
+#rcalBox .chip i{position:absolute;left:0;bottom:0;height:6px;background:#ffe14d}
+body.phone #rcalBox{top:6px;padding:6px 14px;gap:2px}body.phone #rcalBox .t{font-size:22px}body.phone #rcalBox .chip{font-size:16px;min-width:120px}
+body.phone .rres{padding:10px 12px;gap:6px;border-radius:16px}body.phone .rres h2{font-size:22px}body.phone .rres .row{grid-template-columns:30px 1fr auto;padding:4px 8px}body.phone .rres .rk{font-size:20px}body.phone .rres .nm b{font-size:15px}body.phone .rres .nm span{font-size:10px}body.phone .rres .tm{font-size:17px}body.phone .rres .st b{font-size:16px}body.phone .rres .st div{font-size:10px;padding:4px}body.phone .rres .rbtn{font-size:14px;padding:6px}
+#rhud .rh.r .pos{top:84px}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><canvas id="c2" class="hide"></canvas>
 <div id="rot"><div><div class="rph"></div><b>Putar HP ke posisi miring</b>Game ini dimainkan landscape<small id="rotIos" class="hide">Di iPhone: ketuk Bagikan lalu "Tambah ke Layar Utama" supaya bisa layar penuh.</small></div></div>
 <div id="tbg" class="off"></div><iframe id="tfr" class="hide" title="Demo tenis" tabindex="-1" aria-hidden="true"></iframe>
 <div id="tr"><button class="btn" id="musBtn" type="button">🔊 Musik</button><button class="btn" id="fsTop" type="button">⛶ Layar penuh (F)</button><button class="btn hide" id="menuBtn" type="button">Menu (Esc)</button></div>
@@ -310,6 +392,7 @@ body.phone #qrBig .big img{width:min(60vh,70vw);height:min(60vh,70vw)}body.phone
   <div id="emos"></div>
   <div id="emoWrap" class="hide"><button id="emoBtn" type="button" aria-label="Kirim emote">😀</button><div id="emoFan" class="hide"><button type="button" data-se="0" aria-label="Suka">❤️</button><button type="button" data-se="1" aria-label="Haha">😆</button><button type="button" data-se="2" aria-label="Panas!">🔥</button><button type="button" data-se="3" aria-label="Segar!">🍊</button></div></div>
 </div>
+<div id="rhud" class="hide"></div><div id="rfx"></div>
 <div id="cut" class="hide"></div>
 <div id="ov" class="hide"></div>
 
@@ -319,6 +402,9 @@ body.phone #qrBig .big img{width:min(60vh,70vw);height:min(60vh,70vw)}body.phone
 <script src="sport/online.js"></script>
 <script src="sport/presence.js"></script>
 <script src="sport/scene.js"></script>
+<script src="sport/rowsim.js"></script>
+<script src="sport/rowscene.js"></script>
+<script src="sport/rowgame.js"></script>
 <script src="sport/game.js"></script>
 </body>
 </html>

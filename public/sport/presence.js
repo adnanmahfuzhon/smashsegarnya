@@ -4,7 +4,7 @@
    someone holds it). Presence ids fill from 0 upward, so the scan stops after two free ids in a row.
    Players searching for an opponent hold the matchmaking slot ids (mm-0..5), counted the same way. */
 (function () {
-  const PRES = 'sportsegar-pres-v1-', CAP = 30, MM = { bowling: 'sportsegar-bowl-v1-mm-', tenis: 'smashsegar-online-v1-mm-' };
+  const PRES = 'sportsegar-pres-v1-', CAP = 30, MM = { bowling: 'sportsegar-bowl-v1-mm-', dayung: 'sportsegar-row-v1-mm-', tenis: 'smashsegar-online-v1-mm-' };
   const OPTS = () => Object.assign({ debug: 0 }, window.SS_PEER_OPTS || {});
   const usable = () => typeof Peer !== 'undefined' && Peer.name !== 'RelayPeer';
   let sport = null, me = null, timer = 0, gen = 0, listeners = [], last = null;
