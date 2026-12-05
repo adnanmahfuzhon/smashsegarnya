@@ -79,6 +79,25 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:10px 14px;border:3px soli
 .tiltbar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:#ffc21f}
 .sflash{display:flex;gap:12px;width:100%}.sflash span{flex:1;border:3px solid #c9d7e3;border-radius:18px;padding:10px;font:italic 800 30px Rubik,sans-serif;color:#9fb3c4}
 .sflash span.on{background:var(--pc);border-color:var(--ink);color:#fff}
+/* Dayung controller is played in landscape, like the tennis controller: lock on Android, rotate prompt elsewhere */
+#rotRow{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:linear-gradient(#6fcdfc,#d8f3ff);text-align:center;padding:30px;font-size:17px}
+#rotRow b{display:block;font:italic 800 28px Rubik,Fredoka,sans-serif;margin:16px 0 6px}
+#rotRow .rph{width:70px;height:120px;margin:0 auto;border:5px solid var(--ink);border-radius:16px;background:#fff;animation:rphRot 2.2s ease-in-out infinite}
+@keyframes rphRot{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+@media(orientation:portrait){body.land #rotRow{display:grid}}
+@media(orientation:landscape){
+ body.land .screen{gap:6px}
+ body.land .rowc{gap:6px}
+ body.land .rowc>.top .note{font-size:13px!important}
+ body.land .rowb{font-size:clamp(26px,6vh,44px);border-radius:26px}
+ body.land .rowsens{padding:8px 14px;gap:6px}
+ body.land .rowsens>.rb{font-size:24px!important}
+ body.land .tiltbar{height:30px}body.land .tiltbar i{width:24px;height:24px}
+ body.land .sflash span{font-size:22px;padding:6px}
+ body.land #rcBox .go,body.land #rcBox .row .btn{height:44px;padding:4px 12px;font-size:18px}
+ body.land #rcBox .row{width:100%}
+ body.land .ctrls .btn{padding:5px 12px;font-size:15px}
+}
 @media(orientation:landscape) and (max-height:500px){.sel .im{aspect-ratio:21/9}.nav .arr{height:70px}.go{height:52px}.emo{height:64px}#holdBtn{min-height:80px}}
 </style>
 </head>
@@ -92,6 +111,7 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:10px 14px;border:3px soli
     <div class="err" id="jerr"></div>
   </div>
 </div>
+<div id="rotRow"><div><div class="rph"></div><b>Putar HP ke posisi miring</b>Kontroler dayung dipakai landscape, dipegang dua tangan seperti gagang dayung<small style="display:block;margin-top:10px;opacity:.75">Ketuk layar untuk layar penuh</small></div></div>
 <div class="screen hide" id="sMain">
   <div class="top"><span class="who" id="who">P1</span><span class="room">Ruang <b id="rcode">····</b></span></div>
   <div class="main" id="view"></div>
@@ -125,7 +145,7 @@ function onMsg(m) {
     $('sJoin').classList.add('hide'); $('sMain').classList.remove('hide');
     send({ k: 'hello' }); return;
   }
-  if (m.t === 'kicked') { slot = 0; $('sMain').classList.add('hide'); $('sJoin').classList.remove('hide'); return; }
+  if (m.t === 'kicked') { slot = 0; landSet(false); $('sMain').classList.add('hide'); $('sJoin').classList.remove('hide'); return; }
   if (m.t === 'v') render(m);
 }
 $('jgo').onclick = () => {
@@ -142,8 +162,23 @@ const bindEmo = () => document.querySelectorAll('[data-e]').forEach((b) => b.onc
 const scoreHTML = (sc) => sc ? `<div class="score">${sc.map((s) => `<span>${esc(s.name)}<b>${s.total}</b></span>`).join('')}</div>` : '';
 const FR = { jeruk: ['#ffd27a', '#ff9a1f', '#e46a00'], stroberi: ['#ff9aa8', '#f0283f', '#b3102a'], apel: ['#e2ff9a', '#7dd23a', '#3f9a1c'], anggur: ['#d7b0ff', '#8a3fe0', '#5a1aa8'] };
 
+/* landscape for the Dayung controller and its calibration: Android goes fullscreen and locks landscape on the first tap
+   (browsers only allow it inside a tap), iPhone shows the rotate prompt while held upright */
+let landWant = false, landLocked = false;
+function landLock() { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(() => { landLocked = true; }).catch(() => {}); } catch (e) {} }
+function landTap() {
+  if (!landWant) return;
+  try { const d = document.documentElement; if (!(document.fullscreenElement || document.webkitFullscreenElement)) { const r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); if (r && r.then) r.then(landLock).catch(() => {}); else landLock(); } else if (!landLocked) landLock(); } catch (e) {}
+}
+addEventListener('pointerdown', landTap, true);
+function landSet(on) {
+  if (on === landWant) return; landWant = on; document.body.classList.toggle('land', on);
+  if (on) { if (document.fullscreenElement || document.webkitFullscreenElement) landLock(); }
+  else if (landLocked) { landLocked = false; try { screen.orientation.unlock(); } catch (e) {} }
+}
+
 function render(m) {
-  const prev = view; view = m; const V = $('view');
+  const prev = view; view = m; const V = $('view'); landSet(m.v === 'row' || m.v === 'rowcal');
   if (m.v !== 'row' && m.v !== 'rowcal') { rs.on = false; if (m.v !== 'turn') V.style.alignContent = ''; }
   if (m.v === 'row') { if (!prev || prev.v !== 'row' || !$('rowSt')) { buzz([60, 40, 60]); rowView(m); } else rowStatus(m); return; }
   if (m.v === 'rowcal') { if (!prev || prev.v !== 'rowcal' || !$('rcBox')) { rowCal = null; rowCalView(); } return; }
