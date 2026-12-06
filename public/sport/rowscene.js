@@ -375,8 +375,9 @@
     let target = Math.sin(b.bob * 0.7) * 0.12;
     if (st.padT < 0.55) { const e = Math.sin(Math.min(1, st.padT / 0.55) * Math.PI); target = st.padS * 0.62 * e; }
     b.padA += (target - b.padA) * Math.min(1, dt * 18);
-    b.pad.rotation.z = -b.padA; b.pad.rotation.y = st.padT < 0.55 ? -st.padS * 0.35 * Math.sin(st.padT / 0.55 * Math.PI) : 0;
-    b.C.bodyG.rotation.z = -b.padA * 0.25;
+    // the mascot (and its paddle) is turned 180° inside the boat, so its local x points to the boat's left: flip the signs
+    b.pad.rotation.z = b.padA; b.pad.rotation.y = st.padT < 0.55 ? st.padS * 0.35 * Math.sin(st.padT / 0.55 * Math.PI) : 0;
+    b.C.bodyG.rotation.z = b.padA * 0.25;
     if (st.padT < b.lastPadT && st.padT < 0.2) { const side = new THREE.Vector3(st.padS * 2.3, 0.15, 0.3).applyMatrix4(b.g.matrixWorld); splash(side, 7, 0xffffff, 1.8); }
     b.lastPadT = st.padT;
     b.k.rotation.z = st.stunT > 0 ? Math.sin(st.stunT * 25) * 0.18 : -b.padA * 0.08;
