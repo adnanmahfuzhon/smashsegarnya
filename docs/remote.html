@@ -187,7 +187,7 @@ function render(m) {
     const it = (m.items || [])[m.sel] || {}, base = m.base || '';
     const card = `<div class="sel card"><div class="im" style="background-image:url(${esc(base + (it.img || ''))})">${it.isNew ? '<span class="new">BARU!</span>' : ''}</div><h3>${esc(it.name)}</h3><p>${esc(it.sub)}</p></div><div class="dots">${(m.items || []).map((_, i) => `<i class="${i === m.sel ? 'on' : ''}"></i>`).join('')}</div>`;
     let tcal = false; try { tcal = !!localStorage.getItem('ssCal4'); } catch (e) {}
-    let rc = false; try { rc = !!localStorage.getItem('sportRowCal'); } catch (e) {}
+    let rc = false; try { rc = !!localStorage.getItem('sportRowCal2'); } catch (e) {}
     const calBtn = m.row ? `<button class="btn ghost" id="calRow" style="font-size:15px">🎯 Kalibrasi sensor dayung${rc ? ' · ✓ sudah' : ''}</button>` : m.bowl ? `<button class="btn ghost" id="calGo" style="font-size:15px">🎯 Kalibrasi sensor bowling${bcal && bcal.v === 2 ? ' · ✓ sudah' : ''}</button>` : m.ten ? `<button class="btn ghost" id="calTen" style="font-size:15px">🎯 Kalibrasi sensor tenis${tcal ? ' · ✓ sudah' : ''}</button>` : '';
     if (m.pick) {
       V.innerHTML = `<div class="note">${m.step === 2 ? 'Pilih arena ' + esc(m.sport) : 'Pilih olahraga'}</div>${card}
@@ -375,9 +375,12 @@ function bindSwing(cal) {
 
 /* ---------- Dayung Segar: KIRI / KANAN buttons, or the phone as a paddle shaft (sensor) ---------- */
 let rowSensor = false, rcal = null, rowCal = null;
-try { rowSensor = localStorage.getItem('rowSensor') === '1'; rcal = JSON.parse(localStorage.getItem('sportRowCal') || 'null'); } catch (e) {}
+/* calibration key bumped to 2: older saves were made while the page read the wrong tilt axis in landscape (or mirrored on iPhone) */
+try { rowSensor = localStorage.getItem('rowSensor') === '1'; rcal = JSON.parse(localStorage.getItem('sportRowCal2') || 'null'); } catch (e) {}
 const rs = { on: false, prev: null, pt: 0, peak: 0, armL: true, armR: true, lastT: 0, raw: 0, cal: false };
-const angle = () => { let a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : typeof window.orientation === 'number' ? window.orientation : 0; return ((a % 360) + 360) % 360; };
+/* screen rotation, 90 = phone turned counter-clockwise (top of the phone on the left). window.orientation comes first: it means the
+   same on iPhone and Android, while screen.orientation.angle is mirrored on iPhone (90 there is 270 on Android, WebKit bug 254863) */
+const angle = () => { let a = typeof window.orientation === 'number' ? window.orientation : screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0; return ((a % 360) + 360) % 360; };
 /* tilt of the "shaft" (the long side when the phone is held sideways), degrees; the left end going down is negative before calibration */
 const rawTilt = (e) => { const a = angle(); if (a === 90) return e.beta; if (a === 270) return -e.beta; return e.gamma; };
 addEventListener('deviceorientation', (e) => {
@@ -449,7 +452,7 @@ function rowCalView() {
     if (R0.i < 4) { R0.i++; rowCalView(); return; }
     const L = R0.res.L || { sgn: -1, amp: 25 }, Rr = R0.res.R || { sgn: 1, amp: 25 };
     rcal = { v: 1, n0: R0.n0 || 0, sg: L.sgn < 0 || L.sgn === Rr.sgn ? 1 : -1, T: clamp(0.45 * Math.min(L.amp, Rr.amp), 8, 28), rS: R0.res.rS || 0, rF: R0.res.rF || 0 };
-    try { localStorage.setItem('sportRowCal', JSON.stringify(rcal)); } catch (e) {}
+    try { localStorage.setItem('sportRowCal2', JSON.stringify(rcal)); } catch (e) {}
     rs.on = false; rs.cal = false; rowCal = null; buzz([60, 40, 60]); send({ k: 'cal', d: 'end' });
   };
 }
