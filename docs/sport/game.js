@@ -127,7 +127,7 @@
       $('qr1').src = P2P ? (window.ssQR ? ssQR(url, '#12233a') : '') : '/qr.svg?c=12233a&text=' + encodeURIComponent(url);
     }
     if (m.t === 'players') {
-      for (const s of [1, 2]) { players[s] = m.players[s]; const on = !!(m.players[s] && m.players[s].online); $('q' + s).classList.toggle('on', on); $('st' + s).innerHTML = on ? `<span class="ok">${esc(m.players[s].name)} · siap</span>` : 'Menunggu pemain…'; }
+      for (const s of [1, 2]) { players[s] = m.players[s]; const on = !!(m.players[s] && m.players[s].online); $('q' + s).classList.toggle('on', on); $('st' + s).innerHTML = on ? `<span class="ok">${esc(m.players[s].name)} · siap</span>` : m.players[s] ? `${esc(m.players[s].name)} menyambung ulang…` : 'Menunggu pemain…'; }
       pushViews(); if (online(1) && online(2)) qrShow(false);
     }
     if (m.t === 'joined') pushViews();

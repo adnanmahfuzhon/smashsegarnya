@@ -180,7 +180,7 @@ body.calmode #calT{font-size:30px}
     <h1 class="title rb" style="font-size:40px">Smash <em>Segar!</em></h1>
     <div id="slotlabel" hidden><span class="who rb">PEMAIN 1</span></div>
     <label id="codewrap">Kode ruang (lihat di layar besar)<input id="jcode" maxlength="4" autocapitalize="characters" placeholder="ABCD"></label>
-    <label>Nama kamu<input id="jname" maxlength="14" placeholder="Contoh: Rina"></label>
+    <label>Nama kamu (boleh dikosongkan)<input id="jname" maxlength="14" placeholder="Contoh: Rina"></label>
     <button class="btn" type="submit" id="jbtn">Gabung</button>
     <div class="err" id="jerr"></div>
   </form>
@@ -273,7 +273,7 @@ const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
 let code = (q.get('r') || '').toUpperCase(), wantSlot = Number(q.get('p')) || 0;
-let mode = 'pad', ws = null, slot = null, joined = false, wantJoin = false, ready = false, sensorOn = false;
+let lostAt = 0, mode = 'pad', ws = null, slot = null, joined = false, wantJoin = false, ready = false, sensorOn = false;
 if (code) { $('jcode').value = code; $('codewrap').hidden = true; }
 if (wantSlot === 1 || wantSlot === 2) { $('slotlabel').hidden = false; $('slotlabel').firstElementChild.textContent = 'PEMAIN ' + wantSlot; setColor(wantSlot); }
 $('jname').value = store.get('ssName') || '';
@@ -285,11 +285,11 @@ function sendWS(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); 
 function connect() {
   ws = new (window.SSWebSocket || WebSocket)((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onopen = () => { if (wantJoin) doJoin(); };
-  ws.onclose = () => { if (joined) $('recon').hidden = false; setTimeout(connect, 1000); };
+  ws.onclose = () => { if (joined) { $('recon').hidden = false; lostAt = lostAt || Date.now(); } setTimeout(connect, 1000); };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === 'joined') {
-      const again = joined; joined = true; slot = m.slot; setColor(slot);
+      const again = joined; joined = true; lostAt = 0; slot = m.slot; setColor(slot);
       store.set('ssTok_' + code, m.token); store.set('ssSlot_' + code, m.slot);
       $('recon').hidden = true; $('done').hidden = true;
       { const lab = /^pemain \d$/i.test(m.name || '') ? 'PEMAIN ' + slot : 'P' + slot + ' · ' + m.name; for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = lab; }
@@ -299,7 +299,9 @@ function connect() {
       wake();
     }
     if (m.t === 'error') {
-      wantJoin = false; $('jbtn').disabled = false; $('jerr').textContent = m.text;
+      // already playing and the link dropped: keep trying (2 min) unless the seat was given away
+      if (joined && m.reason !== 'full' && Date.now() - (lostAt || Date.now()) < 120000) { lostAt = lostAt || Date.now(); $('recon').hidden = false; try { ws.close(); } catch (e) {} return; }
+      lostAt = 0; wantJoin = false; $('jbtn').disabled = false; $('jbtn').textContent = 'Gabung'; $('jerr').textContent = m.text;
       if (m.reason === 'room') $('codewrap').hidden = false;
       if (joined) { joined = false; show('join'); }
     }
@@ -328,10 +330,11 @@ $('jform').addEventListener('submit', (e) => {
   code = $('jcode').value.toUpperCase().trim();
   if (!/^[A-Z]{4}$/.test(code)) { $('jerr').textContent = 'Kode ruang harus 4 huruf.'; return; }
   store.set('ssName', $('jname').value.trim());
-  $('jerr').textContent = ''; $('jbtn').disabled = true; wantJoin = true; doJoin();
+  $('jerr').textContent = ''; $('jbtn').disabled = true; $('jbtn').textContent = 'Menyambung…'; wantJoin = true; doJoin();
 });
-$('again').onclick = () => { $('done').hidden = true; wantSlot = 0; $('jbtn').disabled = false; show('join'); };
+$('again').onclick = () => { $('done').hidden = true; wantSlot = 0; $('jbtn').disabled = false; $('jbtn').textContent = 'Gabung'; show('join'); };
 if (code && store.get('ssTok_' + code)) wantJoin = true;
+else if (/^[A-Z]{4}$/.test(code)) { wantJoin = true; $('jbtn').disabled = true; $('jbtn').textContent = 'Menyambung…'; } // scanned the QR: join at once, no button
 if (wantJoin && /[?&]h=1\b/.test(location.search)) { // from the Sport Segar hub: show the picker now, the link finishes in the background
   const s0 = Number(store.get('ssSlot_' + code)) || wantSlot; if (s0) { slot = s0; setColor(s0); for (const id of ['who1', 'who2', 'cwho']) $(id).textContent = 'PEMAIN ' + s0; }
   if (q.get('cal') === '1') setTimeout(calGate, 0); else show('sensor');
