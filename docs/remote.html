@@ -15,6 +15,12 @@ body.p2{--pc:#ff5a1f;--pcl:#ffc19e}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Fredoka","Trebuchet MS",Arial,sans-serif;color:var(--ink);background:linear-gradient(#6fcdfc,#d8f3ff);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .hide{display:none!important}
+.spin{width:44px;height:44px;margin:4px auto;border:6px solid #cfe3f7;border-top-color:var(--pc);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#recon{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(8,24,48,.78);color:#fff;text-align:center;padding:20px;font-weight:600}
+#recon b{display:block;font:italic 800 28px Rubik,sans-serif;margin:8px 0 4px}
+#who{cursor:pointer}
+.nameBar{display:flex;gap:8px;align-items:center}.nameBar input{font-size:18px;padding:6px 10px}.nameBar .btn{font-size:16px;padding:6px 14px;box-shadow:0 3px 0 var(--ink)}
 .rb{font-family:Rubik,Fredoka,sans-serif;font-style:italic;font-weight:800}
 .title{color:#fff;text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),-3px -3px 0 var(--ink);line-height:1;margin:0;text-align:center}
 .title em{color:#ffe14d;font-style:inherit}
@@ -105,15 +111,20 @@ input{font:600 22px "Fredoka",Arial,sans-serif;padding:10px 14px;border:3px soli
 <div class="screen center" id="sJoin">
   <div class="card panel">
     <h1 class="title rb" style="font-size:40px">Sport <em>Segar!</em></h1>
-    <label>Kode ruang (lihat di layar besar)<input id="jcode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label>
-    <label>Nama kamu<input id="jname" maxlength="14" autocomplete="off" placeholder="Contoh: Rina"></label>
-    <button class="btn" id="jgo" type="button">Gabung</button>
+    <div id="jwait" class="hide"><div class="spin"></div><div style="font-weight:700;font-size:20px">Menyambung ke layar besar…</div></div>
+    <div id="jform" style="display:grid;gap:12px">
+      <label id="jcodeL">Kode ruang (lihat di layar besar)<input id="jcode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label>
+      <label id="jnameL">Nama kamu (boleh dikosongkan)<input id="jname" maxlength="14" autocomplete="off" placeholder="Contoh: Rina"></label>
+      <button class="btn" id="jgo" type="button">Gabung</button>
+    </div>
     <div class="err" id="jerr"></div>
   </div>
 </div>
+<div id="recon" class="hide"><div><div class="spin"></div><b>Menyambung ulang…</b>Jangan tutup halaman ini</div></div>
 <div id="rotRow"><div><div class="rph"></div><b>Putar HP ke posisi miring</b>Kontroler dayung dipakai landscape, dipegang dua tangan seperti gagang dayung<small style="display:block;margin-top:10px;opacity:.75">Ketuk layar untuk layar penuh</small></div></div>
 <div class="screen hide" id="sMain">
-  <div class="top"><span class="who" id="who">P1</span><span class="room">Ruang <b id="rcode">····</b></span></div>
+  <div class="top"><span class="who" id="who" title="Ganti nama">P1</span><span class="room">Ruang <b id="rcode">····</b></span></div>
+  <div class="nameBar hide" id="nameBar"><input id="nname" maxlength="14" autocomplete="off" placeholder="Nama kamu"><button class="btn" id="nsave" type="button">Simpan</button></div>
   <div class="main" id="view"></div>
 </div>
 <script>window.SS_P2P="phone"</script><script src="vendor/peerjs.min.js"></script><script src="vendor/qrcode.js"></script><script src="p2p.js"></script>
@@ -130,32 +141,67 @@ try { token = sessionStorage.getItem('sportTok'); swing = localStorage.getItem('
 const send = (d) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'b', d })); };
 const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
-function connect(join) {
-  ws = new (window.SSWebSocket || WebSocket)((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-  ws.onopen = () => { if (join) { let sl = 0; try { sl = Number(sessionStorage.getItem('sportSlot')) || 0; } catch (e) {} ws.send(JSON.stringify({ t: 'join', code: join.code, name: join.name, token, slot: sl })); } };
-  ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
-  ws.onclose = () => { if (slot) setTimeout(() => connect({ code, name: $('jname').value }), 1200); };
+/* Connecting. A QR scan joins at once (no button, name optional). If the link drops after joining, the
+   phone keeps trying on its own for 2 minutes with its token (same seat), showing "Menyambung ulang…". */
+let retryT = null, lostAt = 0, joinedOnce = false, want = null;
+const myName = () => { try { return localStorage.getItem('sportName') || ''; } catch (e) { return ''; } };
+function joinUI(state, err) { // state: 'wait' (spinner) or 'form'
+  $('sMain').classList.add('hide'); $('sJoin').classList.remove('hide');
+  $('jwait').classList.toggle('hide', state !== 'wait'); $('jform').classList.toggle('hide', state === 'wait');
+  $('jerr').textContent = err || '';
 }
+function recon(on) { $('recon').classList.toggle('hide', !on); }
+function connect(join) {
+  clearTimeout(retryT); if (join) want = join;
+  const me = ws = new (window.SSWebSocket || WebSocket)((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { if (join) { let sl = 0; try { sl = Number(sessionStorage.getItem('sportSlot')) || 0; } catch (e) {} ws.send(JSON.stringify({ t: 'join', code: join.code, name: join.name, token, slot: sl })); } };
+  ws.onmessage = (e) => { if (ws !== me) return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
+  ws.onclose = () => { if (ws === me) linkLost(); };
+}
+function linkLost() {
+  if (!want) return;
+  if (!lostAt) lostAt = Date.now();
+  if (Date.now() - lostAt > (joinedOnce ? 120000 : 30000)) { lostAt = 0; slot = 0; want = null; recon(false); joinUI('form', 'Sambungan ke layar besar terputus. Ketuk Gabung untuk masuk lagi.'); return; }
+  recon(joinedOnce); clearTimeout(retryT); retryT = setTimeout(() => connect({ code: want.code, name: myName() }), 1200);
+}
+function retryNow() { if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} } linkLost(); }
 function onMsg(m) {
-  if (m.t === 'error') { $('jerr').textContent = m.text || 'Tidak bisa gabung.'; slot = 0; return; }
+  if (m.t === 'error') {
+    if (lostAt && m.reason !== 'full') { retryNow(); return; } // still reconnecting: the big screen may be switching pages
+    slot = 0; lostAt = 0; want = null; recon(false); joinUI('form', m.text || 'Tidak bisa gabung.');
+    $('jcodeL').classList.toggle('hide', m.reason !== 'room' && /^[A-Z]{4}$/.test($('jcode').value)); return;
+  }
   if (m.t === 'joined') {
-    slot = m.slot; token = m.token; code = m.code;
+    slot = m.slot; token = m.token; code = m.code; joinedOnce = true; lostAt = 0; recon(false); wake();
     // the same token lets the tennis phone page (play.html) rejoin this room without scanning again
     try { sessionStorage.setItem('sportTok', token); sessionStorage.setItem('sportSlot', String(slot)); sessionStorage.setItem('ssTok_' + code, token); sessionStorage.setItem('ssSlot_' + code, String(slot)); sessionStorage.setItem('ssName', m.name || ''); } catch (e) {}
-    document.body.classList.toggle('p2', slot === 2); $('who').textContent = 'P' + slot + ' · ' + m.name; $('rcode').textContent = code;
+    document.body.classList.toggle('p2', slot === 2); $('who').textContent = 'P' + slot + ' · ' + m.name + ' ✏️'; $('rcode').textContent = code;
     $('sJoin').classList.add('hide'); $('sMain').classList.remove('hide');
     send({ k: 'hello' }); return;
   }
-  if (m.t === 'kicked') { slot = 0; landSet(false); $('sMain').classList.add('hide'); $('sJoin').classList.remove('hide'); return; }
+  if (m.t === 'kicked') { slot = 0; joinedOnce = false; want = null; lostAt = 0; recon(false); landSet(false); joinUI('form'); return; }
   if (m.t === 'v') render(m);
 }
 $('jgo').onclick = () => {
-  const c = $('jcode').value.toUpperCase().trim(), n = $('jname').value.trim() || 'Pemain';
-  if (!/^[A-Z]{4}$/.test(c)) { $('jerr').textContent = 'Kode ruang 4 huruf.'; return; }
+  const c = $('jcode').value.toUpperCase().trim(), n = $('jname').value.trim();
+  if (!/^[A-Z]{4}$/.test(c)) { $('jcodeL').classList.remove('hide'); $('jerr').textContent = 'Kode ruang 4 huruf.'; return; }
   try { localStorage.setItem('sportName', n); } catch (e) {}
-  $('jerr').textContent = ''; if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} } connect({ code: c, name: n });
+  joinUI('wait'); lostAt = 0; if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} } connect({ code: c, name: n });
 };
-if ($('jcode').value.length === 4 && token) $('jgo').onclick();
+// change name after joining: tap the name pill
+$('who').onclick = () => { const b = $('nameBar'); b.classList.toggle('hide'); if (!b.classList.contains('hide')) { $('nname').value = myName(); $('nname').focus(); } };
+$('nsave').onclick = () => {
+  const n = $('nname').value.trim(); try { localStorage.setItem('sportName', n); } catch (e) {}
+  $('nameBar').classList.add('hide');
+  if (ws && ws.readyState === 1 && code) ws.send(JSON.stringify({ t: 'join', code, name: n || ('Pemain ' + slot), token, slot }));
+};
+$('nname').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('nsave').onclick(); });
+// keep the phone screen on while connected (a sleeping phone drops the link)
+let lock = null;
+async function wake() { try { if (!lock && navigator.wakeLock && !document.hidden) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && slot) wake(); });
+addEventListener('pointerdown', () => { if (slot) wake(); }, true);
+if ($('jcode').value.length === 4) { $('jcodeL').classList.add('hide'); joinUI('wait'); connect({ code: $('jcode').value, name: myName() }); }
 
 const EMO = [['❤️', 'Suka'], ['😆', 'Haha'], ['🔥', 'Panas!'], ['🍊', 'Segar!']];
 const emoHTML = () => `<div class="emos">${EMO.map(([e, t], i) => `<button class="btn ghost emo" data-e="${i}">${e}<small>${t}</small></button>`).join('')}</div>`;
